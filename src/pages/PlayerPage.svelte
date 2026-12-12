@@ -2,6 +2,7 @@
   import { getPlayer } from '../lib/api'
   import { ago, fmt, mmss, when } from '../lib/format'
   import HeroIcon from '../components/HeroIcon.svelte'
+  import Mastery from '../components/Mastery.svelte'
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
@@ -40,7 +41,7 @@
     <header class="intro">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/players">Players</a><Icon name="chevron-right" size={14} /><span class="current">{player.name || name}</span></nav>
       <h1>{player.name || name}</h1>
-      <p>{player.matches} matches in the group’s recent history.</p>
+      <p>{player.matches} tracked matches.</p>
     </header>
 
     <section class="metric-group" aria-labelledby="performance-heading">
@@ -66,21 +67,7 @@
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Heroes played</h2><span class="hint">Most frequent in this group</span></div>
-      <div class="heroes">
-        {#each player.heroes as hero (hero.id)}
-          <div class="hero-row">
-            <HeroIcon hero={{ id: hero.id, name: hero.name, icon: hero.icon, card: null }} size={32} />
-            <span class="hero-name">{hero.name}</span>
-            <span class="sub num">{hero.matches} {hero.matches === 1 ? 'match' : 'matches'}</span>
-            <span class="bar"><i style:width="{`${(hero.matches / player.matches) * 100}%`}"></i></span>
-          </div>
-        {:else}
-          <p class="state">No hero history is available yet.</p>
-        {/each}
-      </div>
-    </section>
+    <Mastery {player}/>
 
     <section class="panel">
       <div class="panel-head form-head">
@@ -175,11 +162,6 @@
   .stat .sub { font-size: 0.75rem; }
   .impact-stat strong.positive, .positive { color: var(--good); }
   .impact-stat strong.negative, .negative { color: var(--bad); }
-  .heroes { display: grid; gap: 0.65rem; }
-  .hero-row { display: grid; grid-template-columns: 2rem 10rem 5rem minmax(5rem, 1fr); gap: 0.7rem; align-items: center; }
-  .hero-name { font-weight: 600; }
-  .bar { height: 0.35rem; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--member); border-radius: inherit; }
   .form-chart { display: grid; gap: 0.45rem; margin: 0 0 1rem; }
   .form-title { display: grid; gap: 0.15rem; }
   .form-tabs { display: flex; gap: 0.15rem; border-bottom: 1px solid var(--line); }
@@ -218,12 +200,10 @@
   .hero-cell { display: flex; align-items: center; gap: 0.5rem; }
   .win { color: var(--good); font-weight: 700; }
   .loss { color: var(--bad); font-weight: 700; }
-  .empty, .state { color: var(--muted); }
+  .empty { color: var(--muted); }
   @keyframes chart-rise { from { transform: scaleY(0); opacity: 0.4; } }
   @keyframes chart-fade { from { opacity: 0; } }
   @media (max-width: 50rem) {
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hero-row { grid-template-columns: 2rem minmax(6rem, 1fr) 5rem; }
-    .hero-row .bar { grid-column: 2 / -1; }
   }
 </style>

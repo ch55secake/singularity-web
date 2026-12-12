@@ -46,8 +46,8 @@
         <button onclick={() => select(second,first)} aria-label="Swap players">⇄</button>
         <label>Second<select bind:value={second}>{#each data.players as p (p.name)}<option disabled={p.name===first}>{p.name}</option>{/each}</select></label>
         {#if !duos}
-          <label>Hero<select bind:value={hero}><option value="">All heroes</option>{#each [...new Set(data.players.flatMap(p => p.games.map(g => g.hero)))].sort() as h (h)}<option>{h}</option>{/each}</select></label>
-          <label>Per player<select bind:value={last}>{#each [0,5,10,20,50] as n (n)}<option value={n}>{n ? `Last ${n}` : 'All games'}</option>{/each}</select></label>
+          <label>Hero<select aria-label="Hero" bind:value={hero}><option value="">All heroes</option>{#each [...new Set(data.players.flatMap(p => p.games.map(g => g.hero)))].sort() as h (h)}<option>{h}</option>{/each}</select></label>
+          <label>Per player<select aria-label="Per player" bind:value={last}>{#each [0,5,10,20,50] as n (n)}<option value={n}>{n ? `Last ${n}` : 'All games'}</option>{/each}</select></label>
         {/if}
       </div>
       {#if duos}
@@ -80,7 +80,7 @@
 </div>
 <style>
   .filters {display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}
-  label {display:grid;gap:.35rem;color:var(--muted);font-size:.82rem;flex:1 1 7rem;min-width:0}
+  label {display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;color:var(--muted);font-size:.82rem;flex:1 1 7rem;min-width:0}
   .pair {width:100%;padding:.7rem;margin-top:.3rem;text-align:left}
   .pair[aria-pressed=true] {border-color:var(--member);background:#242138}
   .line span,.line small {text-align:right}

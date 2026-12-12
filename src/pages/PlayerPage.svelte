@@ -156,7 +156,7 @@
   .intro p, .hint, .sub { color: var(--muted); }
   .metric-group { display: grid; gap: 0.5rem; }
   .metric-group h2 { font-family: var(--display); font-size: 1.2rem; letter-spacing: 0.02em; text-transform: uppercase; }
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(12rem,1fr)); gap: 0.6rem; }
   .stat { display: grid; gap: 0.1rem; }
   .stat strong { font-family: var(--display); font-size: 2rem; line-height: 1.1; }
   .stat .sub { font-size: 0.75rem; }

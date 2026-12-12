@@ -11,12 +11,17 @@ export function metrics(games: Game[]) {
     const rows = games.map(value).filter(v => v !== null)
     return rows.length ? rows.reduce((a,b) => a+b, 0)/rows.length : null
   }
+  // Match Discord /compare: count only minutes with a recorded value.
+  const perMinute = (key: 'damage' | 'souls') => {
+    const seconds = sum(g => g[key] === null ? 0 : g.seconds)
+    return seconds ? 60 * sum(g => g[key] ?? 0) / seconds : null
+  }
   const shots = sum(g => g.hits + g.misses)
   return [
     mean(g => won(g) ? 100 : 0),
     games.length ? sum(g => g.kills+g.assists)/Math.max(1,sum(g => g.deaths)) : null,
-    mean(g => g.damage === null ? null : g.damage*60/g.seconds),
-    mean(g => g.souls*60/g.seconds),
+    perMinute('damage'),
+    perMinute('souls'),
     shots ? 100*sum(g => g.hits)/shots : null,
     mean(g => g.impact),
   ]

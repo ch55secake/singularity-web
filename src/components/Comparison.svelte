@@ -47,6 +47,7 @@
           {/each}
         </tbody>
       </table>
+      <small>Damage and souls per minute use total recorded playtime, as in Discord’s /compare.</small>
     </section>
   </div>
 {:else}

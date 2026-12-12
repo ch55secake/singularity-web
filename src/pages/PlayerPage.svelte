@@ -63,7 +63,7 @@
       <div class="stats">
         <article class="panel stat"><span class="label">Accuracy</span><strong>{percent(player.accuracy)}</strong><span class="sub">shots hit</span></article>
         <article class="panel stat"><span class="label">Crit rate</span><strong>{percent(player.crit_rate)}</strong><span class="sub">hero bullets</span></article>
-        <article class="panel stat"><span class="label">Damage / min</span><strong>{fmt(Math.round(player.damage_per_minute))}</strong><span class="sub">hero damage per minute</span></article>
+        <article class="panel stat"><span class="label">Damage / min</span><strong>{fmt(Math.round(player.damage_per_minute))}</strong><span class="sub">average of each match’s hero damage rate</span></article>
       </div>
     </section>
 

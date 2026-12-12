@@ -11,7 +11,7 @@ export function navigate(href: string) {
 }
 
 export function setHash(hash: string) {
-  history.replaceState({}, '', hash ? `#${hash}` : location.pathname)
+  history.replaceState(history.state, '', location.pathname + (hash ? `#${hash}` : ''))
   route.hash = hash
 }
 

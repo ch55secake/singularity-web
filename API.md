@@ -89,7 +89,9 @@ recent 100 appearances per duo; aggregate totals cover all appearances, and
 
 ## `GET /api/matches`
 
-Newest first. Array of match summaries:
+Newest first. The web app pages with `?limit=100&offset=0`, increments the
+offset by 100 and deduplicates by match ID. It shares the result for 30 seconds
+between pages and quick search. Array of match summaries:
 
 ```jsonc
 {
@@ -136,6 +138,23 @@ display-name path segment, not a Steam account ID, and unknown names return `404
 }
 ```
 
+## Player history and match records
+
+- `GET /api/players/by-name/{name}/games` returns the member's games newest first.
+  `id` is the match ID. Damage and impact can be `null` when data is missing.
+- `GET /api/players/by-name/{name}/favourites` returns `{hero, item, icon, games}`
+  rows. The count is games with the item, not total purchases.
+- `GET /api/matches/{id}/records` returns personal and hero record labels plus
+  a win streak milestone keyed by match slot: `{personal, hero, streak}`.
+
+## `GET /api/tracking`
+
+`{now, online, collectors, workers, games}` covers the last 24 hours. `workers`
+maps each worker to its last pass (Unix seconds). Each game has an `id`, `start`,
+optional `end`, `phase` and optional anonymous `scout` roster. The web app
+matches IDs against the archive to link completed games. Refreshes read the
+bot's cached scouting results and do not initiate broadcast lookups.
+
 ## `GET /api/matches/{uuid}`
 
 Everything in the summary, plus:
@@ -147,6 +166,7 @@ Everything in the summary, plus:
 | `players[].aim` | last snapshot: `shots_hit`, `shots_missed`, `hero_bullets_hit`, `hero_bullets_hit_crit` |
 | `players[].kill_types` | last snapshot: `bullet_kills`, `ability_kills`, `melee_kills`, `headshot_kills` |
 | `players[].timeline` | every `stats[]` snapshot: `time_stamp_s`, `net_worth`, `player_damage` |
+| `players[].timeline.{jungle,neutrals,death_loss}` | optional final totals for jungle souls, neutral kills and souls lost on death |
 | `players[].damage_by_source` | `damage_matrix`, see below |
 | `players[].build` | `players[].items[]` joined to item/ability names |
 | `deaths[]` | `players[].death_details[]` |

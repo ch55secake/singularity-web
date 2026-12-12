@@ -133,7 +133,10 @@ export interface Player extends PlayerSummary {
   impact: ImpactScore;
   aim: { shots_hit: number; shots_missed: number; hero_hits: number; hero_crits: number };
   kill_types: { bullet: number; ability: number; melee: number; headshot: number };
-  timeline: { t: number[]; souls: number[]; hero_damage: number[] };
+  timeline: {
+    t: number[]; souls: number[]; hero_damage: number[]
+    jungle?: number | null; neutrals?: number | null; death_loss?: number | null
+  };
   damage_by_source: DamageSource[];
   build: BuildEntry[];
 }

@@ -37,9 +37,8 @@
     samples === 0 ? 0 : (samples - 1) * match.paths.interval_s,
   )
   const resourceReplayEnd = $derived(Math.max(0, ...(match.resources ?? []).map((event) => event.t)))
-  const replayEnd = $derived(
-    Math.min(match.duration_s, Math.max(pathReplayEnd, resourceReplayEnd)),
-  )
+  const replayEnd = $derived(match.deaths.length || match.objectives.length ? match.duration_s
+    : Math.min(match.duration_s, Math.max(pathReplayEnd, resourceReplayEnd)))
   const playbackEnd = $derived(laneOnly ? Math.min(replayEnd, LANE_PHASE_END_S) : replayEnd)
   const deathsSoFar = $derived(match.deaths.filter((d) => d.t <= t))
   const focusedPlayer = $derived(focus === null ? null : bySlot.get(focus) ?? null)
@@ -236,7 +235,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = '#11141a'
     ctx.fillRect(0, 0, size, size)
-    const i = Math.min(samples - 1, Math.floor(t / match.paths.interval_s))
+    const i = Math.floor(t / match.paths.interval_s)
     const followedPath = focusedPlayer ? match.paths.players[focusedPlayer.slot] : undefined
     const cameraPosition = laneOnly ? lastAlivePosition(followedPath, i) : null
     const zoom = cameraPosition ? LANE_ZOOM : 1
@@ -258,8 +257,8 @@
       ctx.filter = 'none'
     }
 
-    if (showHeat && focusedPlayer) {
-      const path = match.paths.players[focusedPlayer.slot]
+    if (showHeat && focusedPlayer && followedPath) {
+      const path = followedPath
       ctx.fillStyle = TEAM_COLOURS[focusedPlayer.team]
       ctx.globalAlpha = 0.05
       for (let j = 0; j <= i && j < path.x.length; j++) {
@@ -526,9 +525,9 @@
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.25rem; }
-  .stage { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+  .stage { display: grid; grid-template-columns:minmax(0,1fr); gap: 0.75rem; align-content: start; min-width: 0; }
   .canvas-box { width: 100%; max-width: 44rem; aspect-ratio: 1; position: relative; }
-  canvas { display: block; border-radius: 6px; }
+  canvas { display: block; max-width:100%; max-height:100%; border-radius: 6px; }
   .imgnote { position: absolute; left: 0.75rem; bottom: 0.75rem; font-size: 0.8rem; color: var(--muted); }
   .controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; max-width: 44rem; }
   .range { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
@@ -563,5 +562,5 @@
   .purchase-copy { display: grid; min-width: 0; flex: 1; }
   .purchase-copy small { overflow: hidden; color: var(--muted); font-size: 0.62rem; text-overflow: ellipsis; white-space: nowrap; }
   .empty { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.85rem; padding: 0.65rem; border: 1px dashed var(--line); border-radius: 6px; }
-  @media (max-width: 60rem) { .layout { grid-template-columns: 1fr; } .feed ol { max-height: 18rem; } }
+  @media (max-width: 60rem) { .layout { grid-template-columns: minmax(0,1fr); } .feed ol { max-height: 18rem; } }
 </style>

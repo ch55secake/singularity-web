@@ -4,6 +4,7 @@
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
+  import HeroArt from '../components/HeroArt.svelte'
   import type { MatchSummary } from '../lib/types'
 
   const load = listMatches()
@@ -56,30 +57,26 @@
   <LoadingSkeleton variant="cards" label="Loading players" />
 {:then matches}
   {@const players = summarize(matches)}
+  {@const heroes = new Map(matches.flatMap(m => m.players.map(p => [p.hero.name,p.hero] as const)))}
   <div class="page">
     <header class="intro">
       <h1>Players</h1>
-      <p>Group profiles, hero mastery and personal records.</p>
     </header>
 
     {#if players.length}
-      <p class="sub count">{players.length} tracked {players.length === 1 ? 'player' : 'players'} · <a href="/compare">Compare</a> · <a href="/duos">Duo rankings</a></p>
+      <nav class="count"><a href="/compare">Compare <Icon name="arrow-right" size={15}/></a><a href="/duos">Duo rankings <Icon name="arrow-right" size={15}/></a></nav>
       <ul class="player-list">
         {#each players as player (player.name)}
           <li>
-            <a class="player-card panel" href="/p/{encodeURIComponent(player.name)}">
-              <span class="card-heading">
-                <strong>{player.name}</strong>
-                <span class="arrow" aria-hidden="true"><Icon name="arrow-right" size={17} /></span>
-              </span>
+            <a class="player-card panel illustrated" href="/p/{encodeURIComponent(player.name)}">
+              <HeroArt src={heroes.get(player.mostPlayedHero ?? '')?.card}/>
+              <strong class="card-heading">{player.name}</strong>
+              <span class="sub" title="Most played hero · Last played">{player.mostPlayedHero} · {ago(player.lastPlayed)}</span>
               <span class="stats">
-                <span><strong>{player.matches}</strong> {player.matches === 1 ? 'match' : 'matches'}</span>
-                <span><strong>{Math.round((player.wins / player.matches) * 100)}%</strong> wins</span>
+                <span><strong>{player.matches}</strong> Games</span>
+                <span><strong>{Math.round((player.wins / player.matches) * 100)}%</strong> Win rate</span>
               </span>
-              {#if player.mostPlayedHero}
-                <span class="sub">Most played: {player.mostPlayedHero}</span>
-              {/if}
-              <span class="sub last-played">Last played {ago(player.lastPlayed)}</span>
+              <span class="meter"><i style:width={`${player.wins/player.matches*100}%`}></i></span>
             </a>
           </li>
         {/each}
@@ -96,17 +93,14 @@
   .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .intro { display: grid; gap: 0.35rem; }
   h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 5vw, 3rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; }
-  .intro p, .sub { color: var(--muted); }
-  .count { margin: 0; }
-  .player-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
-  .player-card { display: grid; gap: 0.65rem; min-height: 8rem; text-decoration: none; transform: translateY(0); transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, box-shadow var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
-  .player-card:hover, .player-card:focus-visible { border-color: #3b3d45; background: #111216; box-shadow: none; transform: translateY(-1px); }
-  .player-card:active { transform: translateY(0) scale(0.995); }
-  .card-heading, .stats { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .card-heading strong { color: var(--member); font-size: 1.1rem; }
-  .arrow { color: var(--muted); transition: color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
-  .player-card:hover .arrow, .player-card:focus-visible .arrow { color: var(--member); transform: translateX(0.2rem); }
-  .stats { justify-content: flex-start; color: var(--muted); font-size: 0.85rem; }
-  .stats strong { color: var(--fg); }
-  .last-played { font-size: 0.78rem; }
+  .sub { color: var(--muted); font-size:.84rem }
+  .count {display:flex;flex-wrap:wrap;gap:1.2rem}
+  .count a {display:flex;align-items:center;gap:.4rem;color:var(--member);text-decoration:none;padding:.3rem 0}
+  .player-list { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1rem;margin:0;padding:0;list-style:none }
+  .player-card { display:grid;gap:.25rem;text-decoration:none;transition:border-color var(--duration-fast),transform var(--duration-fast);text-shadow:0 1px 4px #000 }
+  .player-card:hover,.player-card:focus-visible { border-color:var(--member);transform:translateY(-2px) }
+  .card-heading {font-size:1.6rem;letter-spacing:-.04em}
+  .stats { display:flex;gap:1.4rem;color:var(--muted);font-size:.8rem;margin:1.35rem 0 .55rem }
+  .stats strong { display:block;color:var(--fg);font-size:1.2rem }
+  .meter {width:8.5rem}
 </style>

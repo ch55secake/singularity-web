@@ -170,6 +170,8 @@
     [data-key=k],[data-key=d],[data-key=a] {width:7%}
   }
   @media (max-width:60rem) {
+    .data-scroll {max-height:none;overflow:visible}
+    thead th {top:3.35rem}
     [data-key=souls],[data-key=dmg] {display:none}
     .who {width:48%}
     [data-key=k],[data-key=d],[data-key=a] {width:10%}

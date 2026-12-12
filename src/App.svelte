@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard.svelte'
 import LivePage from './pages/LivePage.svelte'
 import ComparePage from './pages/ComparePage.svelte'
 import { listMatches } from './lib/api'
+import { when } from './lib/format'
 import type { MatchSummary } from './lib/types'
 import MatchPage from './pages/MatchPage.svelte'
 import PlayersPage from './pages/PlayersPage.svelte'
@@ -23,10 +24,12 @@ const lanesPage = $derived(/^\/lanes\/?$/.test(route.path))
 const playerPath = $derived(route.path.match(/^\/p\/([^/]+)\/?$/)?.[1])
 const playerName = $derived(playerPath ? decodeURIComponent(playerPath) : null)
 let navOpen = $state(false)
-let commandOpen = $state(false)
+let commandDialog: HTMLDialogElement
 let commandQuery = $state('')
 let commandIndex = $state(0)
-let commandInput = $state<HTMLInputElement>()
+let commandInput: HTMLInputElement
+let searchStatus = $state('')
+const shortcut = /Mac|iPad|iPhone/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
 let archive = $state.raw<MatchSummary[]>([])
 const sections = [
@@ -39,14 +42,22 @@ const sections = [
   { label: 'Compare', detail: 'Side-by-side performance', href: '/compare', icon: 'lanes' as const },
   { label: 'Duos', detail: 'Hero combinations and synergy', href: '/duos', icon: 'players' as const },
 ]
-const commands = $derived([
+const destinations = $derived([
   ...sections,
   ...[...new Set(archive.flatMap(m => m.players.flatMap(p => p.member ? [p.member.name] : [])))].map(name =>
     ({ label: name, detail: 'Player profile', href: `/p/${encodeURIComponent(name)}`, icon: 'players' as const })),
-  ...(/^\d+$/.test(commandQuery.trim()) ? archive.filter(m => String(m.match_id).includes(commandQuery.trim())).slice(0, 6).map(m =>
-    ({ label: `Match ${m.match_id}`, detail: m.mode, href: `/m/${m.uuid}`, icon: 'matches' as const })) : []),
 ])
-const filteredCommands = $derived(commands.filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(commandQuery.trim().toLowerCase())))
+const filteredCommands = $derived.by(() => {
+  const query = commandQuery.trim().toLowerCase()
+  const results = destinations.filter(c => `${c.label} ${c.detail}`.toLowerCase().includes(query))
+  const id = query.match(/^(?:match\s*#?|#)?(\d+)$/)?.[1]
+  if (!id && query) return results
+  const matches = id ? archive.filter(m => String(m.match_id).includes(id)).slice(0, 6) : archive.slice(0, 3)
+  return [...results, ...matches.map(m => ({
+    label: `Match ${m.match_id}`, detail: `${m.mode} · ${when(m.start_time)}`,
+    href: `/m/${m.uuid}`, icon: 'matches' as const,
+  }))]
+})
 const path = $derived(route.path.replace(/\/$/, '') || '/')
 const currentSection = $derived(sections.find(item => item.href === path)?.label ?? (matchUuid ? 'Match details' : playerName ?? 'Singularity'))
 
@@ -54,28 +65,33 @@ async function openCommand() {
   navOpen = false
   commandQuery = ''
   commandIndex = 0
-  commandOpen = true
-  void listMatches().then(matches => archive = matches).catch(() => {})
-  await tick()
-  commandInput?.focus()
+  commandDialog.showModal()
+  commandInput.focus()
+  searchStatus = 'Loading matches and players…'
+  try {
+    archive = await listMatches()
+    searchStatus = ''
+  } catch {
+    searchStatus = 'Couldn’t refresh matches and players. Reopen search to retry.'
+  }
 }
 
 function runCommand(href: string) {
-  commandOpen = false
+  commandDialog.close()
   navigate(href)
 }
 
 function onWindowKeydown(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
-    commandOpen ? (commandOpen = false) : openCommand()
+    commandDialog.open ? commandDialog.close() : openCommand()
   } else if (event.key === 'Escape') {
-    commandOpen = false
     navOpen = false
   }
 }
 
-function onCommandKeydown(event: KeyboardEvent) {
+async function onCommandKeydown(event: KeyboardEvent) {
+  if (event.isComposing) return
   if (event.key === 'ArrowDown' && filteredCommands.length) {
     event.preventDefault()
     commandIndex = Math.min(commandIndex + 1, filteredCommands.length - 1)
@@ -85,18 +101,22 @@ function onCommandKeydown(event: KeyboardEvent) {
   } else if (event.key === 'Enter' && filteredCommands[commandIndex]) {
     event.preventDefault()
     runCommand(filteredCommands[commandIndex].href)
-  }
+    return
+  } else return
+  await tick()
+  document.getElementById(`destination-${commandIndex}`)?.scrollIntoView({ block: 'nearest' })
 }
 
 $effect(() => {
   route.path
   navOpen = false
-  commandOpen = false
+  commandDialog.close()
 })
 
 $effect(() => {
   commandQuery
   commandIndex = 0
+  commandDialog.querySelector('.command-results')?.scrollTo(0, 0)
 })
 </script>
 
@@ -124,7 +144,7 @@ $effect(() => {
     </nav>
 
     <div class="sidebar-foot">
-      <button class="command-trigger" type="button" onclick={openCommand}><Icon name="search" size={16} /><span>Quick search</span><kbd>⌘K</kbd></button>
+      <button class="command-trigger" type="button" onclick={openCommand}><Icon name="search" size={16} /><span>Quick search</span><kbd>{shortcut}</kbd></button>
       <span class="version">Singularity web</span>
     </div>
   </aside>
@@ -135,7 +155,7 @@ $effect(() => {
     <header class="topbar">
       <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded={navOpen} onclick={() => (navOpen = true)}><Icon name="menu" size={19} /></button>
       <span class="context">{currentSection}</span>
-      <button class="top-search" type="button" onclick={openCommand}><Icon name="search" size={15} /><span>Search</span><kbd>⌘K</kbd></button>
+      <button class="top-search" type="button" aria-label="Quick search" onclick={openCommand}><Icon name="search" size={15} /><span>Search</span><kbd>{shortcut}</kbd></button>
     </header>
 
     <main>
@@ -168,25 +188,33 @@ $effect(() => {
   </div>
 </div>
 
-{#if commandOpen}
-  <div class="command-backdrop" role="presentation" onclick={(event) => event.target === event.currentTarget && (commandOpen = false)}>
-    <div class="command-menu" role="dialog" aria-modal="true" aria-label="Quick navigation">
-      <div class="command-input"><Icon name="search" size={18} /><input bind:this={commandInput} bind:value={commandQuery} onkeydown={onCommandKeydown} placeholder="Pages, friends or match ID…" aria-label="Quick search" /><kbd>ESC</kbd></div>
-      <div class="command-results" role="listbox" aria-label="Destinations">
+<dialog bind:this={commandDialog} class="command-backdrop" aria-label="Quick navigation"
+  onpointerdown={(event) => { if (event.target === commandDialog) commandDialog.close() }}>
+    <div class="command-menu">
+      <div class="command-input">
+        <Icon name="search" size={18} />
+        <input bind:this={commandInput} bind:value={commandQuery} onkeydown={onCommandKeydown}
+          role="combobox" aria-expanded="true" aria-controls="destinations" aria-autocomplete="list"
+          aria-activedescendant={filteredCommands[commandIndex] ? `destination-${commandIndex}` : undefined}
+          placeholder="Pages, friends or match ID…" aria-label="Quick search" />
+        <button type="button" aria-label="Close search" onclick={() => commandDialog.close()}><Icon name="close" size={17} /></button>
+      </div>
+      <div class="command-results" id="destinations" role="listbox" aria-label="Destinations">
         {#each filteredCommands as command, index (command.href)}
-          <button class:active={index === commandIndex} type="button" role="option" aria-selected={index === commandIndex} onmouseenter={() => (commandIndex = index)} onclick={() => runCommand(command.href)}>
+          <button id="destination-{index}" class:active={index === commandIndex} type="button" role="option" tabindex="-1"
+            aria-selected={index === commandIndex} onpointermove={() => (commandIndex = index)} onclick={() => runCommand(command.href)}>
             <span class="command-icon"><Icon name={command.icon} size={17} /></span>
             <span><strong>{command.label}</strong><small>{command.detail}</small></span>
             <Icon name="arrow-right" size={15} />
           </button>
-        {:else}
-          <p class="no-results">No destinations match “{commandQuery}”.</p>
         {/each}
       </div>
+      {#if searchStatus || !filteredCommands.length}
+        <p class="no-results" role="status">{searchStatus || `No destinations match “${commandQuery}”.`}</p>
+      {/if}
       <footer><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Open</span></footer>
     </div>
-  </div>
-{/if}
+</dialog>
 
 <ToastRegion />
 
@@ -223,8 +251,10 @@ $effect(() => {
   main { max-width: 76rem; margin: 0 auto; padding: 2.25rem 20px 4rem; }
   .route { animation: route-in var(--duration-page) var(--ease-out) both; }
   .scrim { display: none; }
-  .command-backdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: start center; padding: min(18vh, 9rem) 1rem 1rem; background: rgb(0 0 0 / 0.62); backdrop-filter: blur(5px); animation: backdrop-in var(--duration-fast) ease both; }
-  .command-menu { width: min(36rem, 100%); overflow: hidden; border: 1px solid #373940; border-radius: 12px; background: #0d0e10; box-shadow: 0 28px 80px rgb(0 0 0 / 0.65), 0 1px 0 rgb(255 255 255 / 0.05) inset; animation: command-in 200ms var(--ease-out) both; }
+  .command-backdrop[open] { position: fixed; inset: 0; margin:0; border:0; width:100%; height:100dvh; max-width:none; max-height:none; display: grid; grid-template-columns:minmax(0,1fr); place-items: start center; padding: min(12dvh, 9rem) 1rem 1rem; background:transparent; }
+  .command-backdrop::backdrop { background: rgb(0 0 0 / 0.62); backdrop-filter: blur(5px); animation: backdrop-in var(--duration-fast) ease both; }
+  .command-menu { display:flex; flex-direction:column; max-height:calc(88dvh - 1rem); width: min(36rem, 100%); overflow: hidden; border: 1px solid #373940; border-radius: 12px; background: #0d0e10; box-shadow: 0 28px 80px rgb(0 0 0 / 0.65), 0 1px 0 rgb(255 255 255 / 0.05) inset; animation: command-in 200ms var(--ease-out) both; }
+  .command-input button { display:grid; place-items:center; background:none; color:var(--muted); border:0; cursor:pointer; padding:.45rem }
   .command-input { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); }
   .command-input input { min-width: 0; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; font-size: 0.95rem; }
   .command-input input::placeholder { color: var(--faint); }
@@ -235,7 +265,7 @@ $effect(() => {
   .command-results button > span:nth-child(2) { display: grid; gap: 0.08rem; }
   .command-results strong { font-size: 0.82rem; }
   .command-results small { color: var(--faint); font-size: 0.68rem; }
-  .no-results { padding: 1.5rem; color: var(--muted); text-align: center; }
+  .no-results { padding: 1rem; color: var(--muted); text-align: center; overflow-wrap:anywhere; overflow:auto }
   .command-menu footer { display: flex; gap: 1rem; padding: 0.55rem 0.8rem; border-top: 1px solid var(--line); color: var(--faint); font-size: 0.65rem; }
   .command-menu footer span { display: flex; align-items: center; gap: 0.25rem; }
   @keyframes route-in {
@@ -254,5 +284,11 @@ $effect(() => {
     .scrim { position: fixed; inset: 0; z-index: 19; display: block; padding: 0; border: 0; background: rgb(0 0 0 / 0.58); }
     main { padding-top: 1.5rem; }
   }
-  @media (max-width: 34rem) { .top-search span { display: none; } }
+  @media (max-width: 34rem) {
+    .top-search kbd, .command-menu footer { display:none }
+    .command-backdrop[open] {padding:.6rem}
+    .command-input {gap:.4rem;padding:.5rem}
+    .command-input input {font-size:1rem}
+    .command-results {max-height:min(22rem,45dvh)}
+  }
 </style>

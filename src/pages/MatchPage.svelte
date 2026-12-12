@@ -33,6 +33,9 @@
   let match = $state<MatchDetail | null>(null)
   let error = $state<string | null>(null)
   let focus = $state<number | null>(null)
+  let replayTime = $state(0)
+  let manualLink = $state('')
+  let linkInput = $state<HTMLInputElement>()
   let laneStats = $state<LaneStats | null>(null)
   let laneError = $state<string | null>(null)
   let laneState = $state<'idle' | 'loading' | 'ready' | 'error'>('idle')
@@ -44,12 +47,30 @@
     setHash(id === 'overview' ? '' : id)
   }
 
-  async function jump(time: number) {
+  function shareUrl() {
     const url = new URL(location.href)
-    url.searchParams.set('t', String(time))
-    if (focus!==null) url.searchParams.set('slot', String(focus))
-    history.replaceState(history.state,'',url)
+    if (tab === 'map') url.searchParams.set('t', String(Math.floor(replayTime)))
+    else url.searchParams.delete('t')
+    if (focus !== null) url.searchParams.set('slot', String(focus))
+    return url.href
+  }
+
+  // Update once scrubbing or playback stops, without rewriting history every frame.
+  $effect(() => {
+    if (!match || tab !== 'map') return
+    replayTime
+    focus
+    const timer = setTimeout(() => {
+      const href = shareUrl()
+      if (href !== location.href) history.replaceState(history.state, '', href)
+    }, 180)
+    return () => clearTimeout(timer)
+  })
+
+  async function jump(time: number) {
+    replayTime = time
     selectTab('map')
+    history.replaceState(history.state, '', shareUrl())
     await tick()
     document.getElementById('match-tab-map')?.focus({preventScroll:true})
     document.querySelector('.tabs')?.scrollIntoView({block:'start'})
@@ -70,12 +91,26 @@
     )
   }
 
-  async function copyMatchLink() {
+  async function copyMatchLink(event: MouseEvent) {
+    const button = event.currentTarget as HTMLButtonElement
+    const href = shareUrl()
+    manualLink = ''
     try {
-      await navigator.clipboard.writeText(location.href)
+      if (navigator.clipboard) await navigator.clipboard.writeText(href)
+      else {
+        // The LAN site runs over HTTP, where the Clipboard API isn't exposed.
+        manualLink = href
+        await tick()
+        linkInput?.select()
+        if (!document.execCommand('copy')) return
+        manualLink = ''
+        button.focus({ preventScroll: true })
+      }
       notify('Match link copied', 'success')
     } catch {
-      notify('Couldn’t copy the match link', 'error')
+      manualLink = href
+      await tick()
+      linkInput?.select()
     }
   }
 
@@ -102,7 +137,9 @@
       (loaded) => {
         if (cancelled) return
         match = loaded
-        const slot = new URLSearchParams(location.search).get('slot')
+        const params = new URLSearchParams(location.search)
+        replayTime = Math.max(0, Math.min(loaded.duration_s, Number(params.get('t')) || 0))
+        const slot = params.get('slot')
         const initial = loaded.players.find(p => String(p.slot)===slot) ?? loaded.players.find(p => p.member)
         focus = (initial ?? [...loaded.players].sort((a, b) => b.hero_damage - a.hero_damage)[0])?.slot ?? null
       },
@@ -204,6 +241,11 @@
       <a href="/matches">Matches</a><Icon name="chevron-right" size={14} /><span class="current">Match {match.match_id}</span>
       <button class="copy-link" type="button" onclick={copyMatchLink}><Icon name="copy" size={14} />Copy link</button>
     </nav>
+    {#if manualLink}
+      <label class="manual-link">Copy this link
+        <input bind:this={linkInput} value={manualLink} readonly onfocus={event => event.currentTarget.select()} />
+      </label>
+    {/if}
     <header class="hero panel">
       <div class="side team-0" class:won={match.winning_team === 0}>
         <span class="label">{TEAMS[0].name}</span>
@@ -258,7 +300,7 @@
               <DamageBreakdown {match} {focus} />
             </section>
           {:else if tab === 'map'}
-            <MapView {match} {resourceReparseStatus} bind:focus />
+            <MapView {match} {resourceReparseStatus} bind:focus bind:t={replayTime} />
           {:else if tab === 'lane'}
             {#if laneState === 'idle' || laneState === 'loading'}
               <p class="lane-loading" aria-live="polite">Loading lane stats…</p>
@@ -283,6 +325,8 @@
   .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .sub { color: var(--muted); font-size: 0.85rem; }
   .match-crumb { min-height: 1.8rem; }
+  .manual-link {display:grid;gap:.4rem;color:var(--muted)}
+  .manual-link input {min-width:0;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.55rem}
   .copy-link { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; padding: 0.3rem 0.5rem; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
   .copy-link:hover { color: var(--fg); border-color: var(--line); background: rgb(255 255 255 / 0.03); }
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: 1.5rem; position: relative; overflow: hidden; }

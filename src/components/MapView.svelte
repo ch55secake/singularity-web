@@ -7,9 +7,10 @@
   import { mmss } from '../lib/format'
   import type { BuildEntry, MatchDetail, ObjectiveEvent, Path, Player, ReplayResourceEvent, ResourceReparseStatus } from '../lib/types'
 
-  let { match, focus = $bindable(), resourceReparseStatus = null }: {
+  let { match, focus = $bindable(), t = $bindable(), resourceReparseStatus = null }: {
     match: MatchDetail
     focus: number | null
+    t: number
     resourceReparseStatus?: ResourceReparseStatus | null
   } = $props()
 
@@ -19,8 +20,6 @@
   const LANE_PHASE_END_S = 600
   const LANE_ZOOM = 2.4
 
-  // ?t=600 opens the replay at that second, so a moment can be shared as a link.
-  let t = $state(Math.max(0, Number(new URLSearchParams(location.search).get('t')) || 0))
   let playing = $state(false)
   let laneOnly = $state(false)
   let speed = $state(16)
@@ -139,10 +138,10 @@
   const standingObjectives = $derived(
     objectiveMarkers.filter((objective) => objective.capturedAt === null || t < objective.capturedAt),
   )
+  const resources = $derived([...(match.resources ?? [])].sort((a, b) => a.t - b.t || a.event_index - b.event_index))
   const activeResources = $derived.by(() => {
     const active = new Map<string, ReplayResourceEvent>()
-    const events = [...(match.resources ?? [])].sort((a, b) => a.t - b.t || a.event_index - b.event_index)
-    for (const event of events) {
+    for (const event of resources) {
       if (event.t > t) break
       const key = `${event.kind}-${event.entity_index}`
       if (event.active) active.set(key, event)
@@ -203,7 +202,7 @@
     else raf = requestAnimationFrame(tick)
   }
   function toggle() {
-    if (playing) { playing = false; return }
+    if (playing) { playing = false; cancelAnimationFrame(raf); return }
     if (t >= playbackEnd) t = 0
     playing = true
     last = 0

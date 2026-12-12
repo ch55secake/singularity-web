@@ -7,11 +7,29 @@
   import type { MatchSummary } from '../lib/types'
 
   const load = listMatches()
-  let selectedMembers = $state<string[]>([])
-  let selectedResult = $state('')
-  let selectedHero = $state('')
-  let dateFrom = $state('')
-  let dateTo = $state('')
+  const key = 'singularity.history'
+  function preferences() {
+    try { return new URLSearchParams(localStorage.getItem(key) ?? '') }
+    catch { return new URLSearchParams() }
+  }
+  const saved = preferences()
+  let selectedMembers = $state(saved.getAll('friend'))
+  let selectedResult = $state(saved.get('result') ?? '')
+  let selectedHero = $state(saved.get('hero') ?? '')
+  let mode = $state(saved.get('mode') ?? '')
+  let dateFrom = $state(saved.get('from') ?? '')
+  let dateTo = $state(saved.get('to') ?? '')
+  let matchId = $state<string>(history.state?.matchId ?? '')
+  let page = $state<number>(history.state?.page ?? 1)
+  let pageSize = $state(Number(saved.get('size')) || 10)
+  let storageAvailable = $state(true)
+  $effect(() => {
+    const params = new URLSearchParams({result: selectedResult, hero: selectedHero, mode, from: dateFrom, to: dateTo, size: String(pageSize)})
+    for (const name of selectedMembers) params.append('friend', name)
+    try { localStorage.setItem(key, params.toString()) }
+    catch { storageAvailable = false }
+    history.replaceState({...history.state, page, matchId}, '')
+  })
 
   const members = (m: MatchSummary) => m.players.filter((p) => p.member)
   const groupResult = (m: MatchSummary) => {
@@ -26,12 +44,11 @@
   }
   const filteredMatches = (matches: MatchSummary[]) => matches.filter((m) => {
     const ours = members(m)
-    const friendMatch = selectedMembers.length === 0 || selectedMembers.some((name) => ours.some((p) => p.member?.name === name))
-    const heroMatch = !selectedHero || m.players.some((p) => p.hero.name === selectedHero)
+    const candidates = selectedMembers.length ? ours.filter(p => selectedMembers.includes(p.member!.name)) : m.players
+    const playerMatch = candidates.some(p => !selectedHero || p.hero.name === selectedHero)
     const day = localDay(m.start_time)
-    return friendMatch &&
+    return playerMatch && String(m.match_id).includes(matchId.trim()) && (!mode || mode === m.mode) &&
       (!selectedResult || groupResult(m) === selectedResult) &&
-      heroMatch &&
       (!dateFrom || day >= dateFrom) &&
       (!dateTo || day <= dateTo)
   })
@@ -44,6 +61,13 @@
     selectedHero = ''
     dateFrom = ''
     dateTo = ''
+    mode = ''
+    matchId = ''
+    page = 1
+  }
+  function turn(next: number) {
+    page = next
+    document.querySelector('.toolbar')?.scrollIntoView({block: 'start'})
   }
 </script>
 
@@ -52,21 +76,26 @@
 <div class="page">
   <header class="intro">
     <h1>Matches</h1>
-    <p>Recent Deadlock matches captured by the group.</p>
+    <p>Group match history · {storageAvailable ? 'Filters remembered on this device' : 'Filters apply to this visit'}</p>
   </header>
 
   {#await load}
     <LoadingSkeleton variant="list" label="Loading matches" />
   {:then matches}
     {@const visibleMatches = filteredMatches(matches)}
+    {@const pages = Math.max(1, Math.ceil(visibleMatches.length / pageSize))}
+    {@const current = Math.min(page, pages)}
     {@const memberNames = [...new Set(matches.flatMap((m) => m.players.flatMap((p) => p.member ? [p.member.name] : [])))].sort()}
     {@const heroNames = [...new Set(matches.flatMap((m) => m.players.map((p) => p.hero.name)))].sort()}
     <section class="toolbar panel">
-      <div class="filters">
+      <div class="filters" oninput={() => page = 1} onchange={() => page = 1}>
+        <label class="filter-control">Match ID
+          <input type="search" placeholder="Find a game" inputmode="numeric" bind:value={matchId} />
+        </label>
         <fieldset class="member-filter">
           <legend>Friends</legend>
           <details>
-            <summary>{selectedMembers.length ? `${selectedMembers.length} selected` : 'Any friend'}</summary>
+              <summary>{selectedMembers.length === 1 ? selectedMembers[0] : selectedMembers.length ? `${selectedMembers.length} selected` : 'Any friend'}</summary>
             <div class="member-options">
               <span class="filter-hint">Matches with any selected friend</span>
               {#each memberNames as name (name)}
@@ -84,10 +113,16 @@
             <option value="none">No friends</option>
           </select>
         </label>
-        <label class="filter-control">Hero
+        <label class="filter-control">{selectedMembers.length ? 'Played by friend' : 'Hero in lobby'}
           <select bind:value={selectedHero}>
             <option value="">Any hero</option>
             {#each heroNames as hero (hero)}<option value={hero}>{hero}</option>{/each}
+          </select>
+        </label>
+        <label class="filter-control">Mode
+          <select bind:value={mode}>
+            <option value="">All modes</option>
+            {#each [...new Set(matches.map(m => m.mode))] as value (value)}<option>{value}</option>{/each}
           </select>
         </label>
         <label class="filter-control">From
@@ -96,7 +131,7 @@
         <label class="filter-control">To
           <input type="date" bind:value={dateTo} />
         </label>
-        {#if selectedMembers.length || selectedResult || selectedHero || dateFrom || dateTo}
+        {#if selectedMembers.length || selectedResult || selectedHero || dateFrom || dateTo || matchId || mode}
           <button class="clear" type="button" onclick={clearFilters}>Clear filters</button>
         {/if}
         <span class="sub count" aria-live="polite">{visibleMatches.length} of {matches.length} matches</span>
@@ -114,8 +149,19 @@
     {:else if visibleMatches.length === 0}
       <StatePanel title="No matching games" message="Try different friends, results, heroes, or dates." actionLabel="Clear filters" onaction={clearFilters} />
     {:else}
+      {#snippet paging()}
+        <nav class="paging" aria-label="Match pages">
+          <select aria-label="Matches per page" bind:value={pageSize} onchange={() => page = 1}>
+            {#each [10, 25, 50] as n (n)}<option value={n}>{n} per page</option>{/each}
+          </select>
+          <button disabled={current <= 1} onclick={() => turn(current - 1)}>Previous</button>
+          <span aria-live="polite">{current} / {pages}</span>
+          <button disabled={current >= pages} onclick={() => turn(current + 1)}>Next</button>
+        </nav>
+      {/snippet}
+      {@render paging()}
       <ol class="list">
-        {#each visibleMatches as m (m.uuid)}
+        {#each visibleMatches.slice((current - 1) * pageSize, current * pageSize) as m (m.uuid)}
           {@const ours = members(m)}
           {@const groupWins = ours.filter((p) => p.team === m.winning_team).length}
           {@const groupResult = ours.length === 0 ? 'No group' : groupWins === ours.length ? 'Group win' : groupWins === 0 ? 'Group loss' : 'Split' }
@@ -172,6 +218,7 @@
           </li>
         {/each}
       </ol>
+      {#if pages > 1}{@render paging()}{/if}
     {/if}
   {:catch err}
     <StatePanel kind="error" title="Couldn’t load matches" message={err.message} actionLabel="Try again" onaction={() => location.reload()} />
@@ -183,7 +230,22 @@
   .intro { display: grid; gap: 0.35rem; }
   h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 5vw, 3rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; }
   .intro p, .sub { color: var(--muted); }
-  .toolbar { display: grid; gap: 0.9rem; }
+  .toolbar { display: grid; gap: 0.9rem; scroll-margin-top: 5rem; }
+  .paging { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; color:var(--muted); font-variant-numeric:tabular-nums }
+  .paging select { margin-right:auto }
+  .paging button, input[type=search] { background:var(--panel-2); color:var(--fg); border:1px solid var(--line); border-radius:7px; padding:.45rem .7rem; min-height:2.35rem }
+  .paging button:enabled {cursor:pointer}
+  .paging button:enabled:hover {border-color:var(--member)}
+  .paging button:disabled {opacity:.45}
+  input[type=search] { width:9rem }
+  @media (max-width:40rem) {
+    .filters > * {flex:1 1 42%; min-width:0}
+    .filters select, .filters .filter-control input {min-width:0; width:100%}
+    .member-filter .member-options {right:0; left:auto}
+    .paging {gap:.4rem; font-size:.8rem}
+    .paging button, .paging select {padding:.35rem}
+    .team { flex-wrap:wrap; gap:.3rem }
+  }
   .filters { display: flex; align-items: end; flex-wrap: wrap; gap: 0.65rem 0.9rem; }
   .filters > label, .member-filter { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
   .member-filter { display: grid; gap: 0.25rem; margin: 0; padding: 0; border: 0; }

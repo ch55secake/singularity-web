@@ -4,7 +4,7 @@
   import PlayerPicker from './PlayerPicker.svelte'
   import Icon from './Icon.svelte'
   import { uniqueItemPurchases } from '../lib/build'
-  import { mmss } from '../lib/format'
+  import { mmss, TEAMS } from '../lib/format'
   import type { BuildEntry, MatchDetail, ObjectiveEvent, Path, Player, ReplayResourceEvent, ResourceReparseStatus } from '../lib/types'
 
   let { match, focus = $bindable(), t = $bindable(), resourceReparseStatus = null }: {
@@ -92,7 +92,10 @@
       return false
     })
   })
-  const liveMoments = $derived(keyMoments.filter((moment) => moment.t <= t).reverse())
+  let feedFilter = $state<'all' | 'kill' | 'purchase' | 'objective'>('all')
+  const liveMoments = $derived(keyMoments.filter(moment =>
+    moment.t <= t && (feedFilter === 'all' || moment.kind === feedFilter)
+  ).reverse())
   const followedName = $derived(focusedPlayer?.member?.name ?? focusedPlayer?.hero.name ?? 'Player')
 
   const objectiveLabel = (objective: ObjectiveEvent) => ({
@@ -407,6 +410,7 @@
 
   function setLaneOnly(enabled: boolean) {
     playing = false
+    if (enabled && feedFilter === 'objective') feedFilter = 'all'
     laneOnly = enabled
     const end = enabled ? Math.min(replayEnd, LANE_PHASE_END_S) : replayEnd
     t = Math.min(t, end)
@@ -423,10 +427,6 @@
 
   <div class="layout">
     <div class="stage">
-      <div class="canvas-box" bind:this={box}>
-        <canvas bind:this={canvas} style:width="{size}px" style:height="{size}px" aria-label={laneOnly ? `Zoomed lane view following ${followedName} at ${mmss(t)}` : `Map of player positions and replay-time jungle resources at ${mmss(t)}.`}></canvas>
-        {#if imgFailed}<p class="imgnote">Map image didn’t load, so positions are shown on a blank map.</p>{/if}
-      </div>
       <div class="controls">
         <div class="range" role="group" aria-label="Replay range">
           <button class:active={!laneOnly} aria-pressed={!laneOnly} onclick={() => setLaneOnly(false)}>Full match</button>
@@ -440,6 +440,10 @@
             {#each [4, 8, 16, 32, 64] as s (s)}<option value={s}>{s}×</option>{/each}
           </select>
         </label>
+      </div>
+      <div class="canvas-box" bind:this={box}>
+        <canvas bind:this={canvas} style:width="{size}px" style:height="{size}px" aria-label={laneOnly ? `Zoomed lane view following ${followedName} at ${mmss(t)}` : `Map of player positions and replay-time jungle resources at ${mmss(t)}.`}></canvas>
+        {#if imgFailed}<p class="imgnote">Map image unavailable. Positions still shown.</p>{/if}
       </div>
       <div class="toggles">
         <label><input id="map-trails" type="checkbox" bind:checked={showTrails} /> Trails</label>
@@ -455,14 +459,23 @@
       {#if laneOnly}
         <p class="lane-context">
           {#if focusedPlayer?.assigned_lane == null}
-            Assigned lane data is unavailable; following {followedName} and showing their purchases and kills.
+            No assigned lane · Following {followedName} only
           {:else}
-            Following {followedName} in assigned lane {focusedPlayer.assigned_lane}; showing lane players, their purchases, and kills involving the lane.
+            Lane {focusedPlayer.assigned_lane} · Following {followedName}
           {/if}
         </p>
       {/if}
-      <p class="objective-legend">G Guardian · W Walker · P Patron · C Core · M Mid Boss. Symbols show standing objectives and disappear when taken; color shows the owning team (Mid Boss is neutral).</p>
-      <p class="objective-legend">Gold △ marks active jungle camps; purple S marks a Sinner’s Sacrifice entity while present in replay data. S does not indicate readiness; icons require parsed replay data.</p>
+      <details class="notes">
+        <summary>Map key</summary>
+        <div class="key">
+          {#each ['G Guardian','W Walker','B Base Guardian','S Shrine','P Patron','C Core','M Mid Boss'] as entry (entry)}
+            <span><b>{entry[0]}</b>{entry.slice(2)}</span>
+          {/each}
+          <span><b class="camp">△</b>Jungle camp</span>
+          <span><b class="sinner">S</b>Sinner’s Sacrifice</span>
+        </div>
+        <p>Team colours show ownership. Mid Boss is neutral. Taken objectives disappear. Resource markers show presence in the replay, not readiness.</p>
+      </details>
       {#if hasNoResourceEvents && resourceReparseStatus?.status === 'pending'}
         <p class="lane-context" role="status">Resource markers are missing; a replay reparse is queued. This map will refresh when it completes.</p>
       {:else if hasNoResourceEvents && resourceReparseStatus?.status === 'unavailable'}
@@ -475,16 +488,15 @@
     </div>
 
     <aside class="feed">
-      <h3 class="label">{laneOnly ? `${followedName}’s lane` : 'Live event feed'} · {liveMoments.length}</h3>
-      <p class="feed-hint">
-        {#if laneOnly && focusedPlayer?.assigned_lane == null}
-          Only the followed player’s buys and kills are shown.
-        {:else if laneOnly}
-          Only lane-player purchases and kills involving a lane player are shown.
-        {:else}
-          Events appear as playback reaches them. Scrub back to replay earlier moments.
-        {/if}
-      </p>
+      <div class="feed-head">
+        <h3>{laneOnly ? `${followedName}’s lane` : 'Events'} · {liveMoments.length}</h3>
+        <select aria-label="Event type" bind:value={feedFilter}>
+          <option value="all">All events</option>
+          <option value="kill">Kills</option>
+          <option value="purchase">Purchases</option>
+          {#if !laneOnly}<option value="objective">Objectives</option>{/if}
+        </select>
+      </div>
       <ol aria-live="polite" aria-relevant="additions">
         {#each liveMoments as d (d.id)}
           <li class:recent={Math.abs(t - d.t) < KILL_FLASH_S}>
@@ -508,14 +520,13 @@
                   <small>{d.player.member?.name ?? d.player.hero.name}</small>
                 </span>
               {:else}
-                <span class="objective-symbol" class:team0={d.objective.team === 0} class:team1={d.objective.team === 1}>{objectiveSymbol(d.objective.kind)}</span>
-                <span class="event-kind">OBJ</span>
-                <span class="kn">{d.objective.kind === 'mid_boss' ? `Team ${d.objective.team} claimed ${objectiveLabel(d.objective)}` : `Team ${d.objective.team}'s ${objectiveLabel(d.objective)} destroyed`}</span>
+                <b class="objective-symbol team-{d.objective.team}">{objectiveSymbol(d.objective.kind)}</b>
+                <span class="objective-name">{TEAMS[d.objective.team].short} {d.objective.kind==='mid_boss' ? 'took' : 'lost'} {objectiveLabel(d.objective)}</span>
               {/if}
             </button>
           </li>
         {:else}
-          <li class="empty"><Icon name="inbox" size={18} />No events yet. Play or scrub the replay to see kills, purchases, and objectives.</li>
+          <li class="empty"><Icon name="inbox" size={18} />No matching events yet.</li>
         {/each}
       </ol>
     </aside>
@@ -525,10 +536,10 @@
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.25rem; }
   .stage { display: grid; grid-template-columns:minmax(0,1fr); gap: 0.75rem; align-content: start; min-width: 0; }
-  .canvas-box { width: 100%; max-width: 44rem; aspect-ratio: 1; position: relative; }
+  .canvas-box { width:100%;max-width:min(44rem,70vh);aspect-ratio:1;position:relative;justify-self:center }
   canvas { display: block; max-width:100%; max-height:100%; border-radius: 6px; }
   .imgnote { position: absolute; left: 0.75rem; bottom: 0.75rem; font-size: 0.8rem; color: var(--muted); }
-  .controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; max-width: 44rem; }
+  .controls { display:flex;align-items:center;gap:.7rem;flex-wrap:wrap }
   .range { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
   .range button { padding: 0.35rem 0.55rem; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
   .range button:hover { color: var(--fg); }
@@ -544,22 +555,36 @@
   input[type='checkbox'] { accent-color: var(--sapphire); }
   .toggles { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.88rem; color: var(--muted); }
   .toggles label { display: inline-flex; gap: 0.4rem; align-items: center; cursor: pointer; }
-  .objective-legend { max-width: 44rem; color: var(--faint); font-size: 0.72rem; }
+  .key {display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-bottom:.75rem}
+  .key span {display:flex;align-items:center;gap:.4rem}
+  .key b, .objective-symbol {display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;flex:none;border:1px solid;border-radius:50%;color:var(--team,var(--fg))}
+  .key .camp {color:var(--amber)}
+  .key .sinner {color:var(--member)}
   .lane-context { max-width: 44rem; color: var(--muted); font-size: 0.75rem; }
   .feed { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
-  .feed-hint { color: var(--muted); font-size: 0.75rem; }
-  .feed ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 40rem; overflow-y: auto; }
-  .feed button { width: 100%; display: flex; align-items: center; gap: 0.4rem; background: none; border: 0; padding: 0.3rem 0.4rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem; text-align: left; }
+  .feed-head {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+  .feed-head h3 {font-size:.95rem}
+  .feed ol { list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;max-height:min(44rem,70vh);overflow-y:auto }
+  .feed button {width:100%;display:flex;align-items:center;gap:.45rem;background:none;border:0;padding:.55rem .4rem;border-radius:5px;cursor:pointer;font-size:.86rem;text-align:left}
   .feed button:hover { background: var(--panel-2); }
   .recent button { background: var(--panel-2); }
   .ft { color: var(--muted); min-width: 2.6rem; }
   .kn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
   .arrow { color: var(--faint); }
-  .event-kind { flex: none; color: var(--amber); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.05em; }
   .item-icon { width: 1.45rem; height: 1.45rem; flex: none; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); object-fit: contain; }
   .item-placeholder { display: grid; place-items: center; color: var(--muted); font-size: 0.52rem; font-weight: 700; }
   .purchase-copy { display: grid; min-width: 0; flex: 1; }
-  .purchase-copy small { overflow: hidden; color: var(--muted); font-size: 0.62rem; text-overflow: ellipsis; white-space: nowrap; }
+  .purchase-copy small { overflow:hidden;color:var(--muted);font-size:.76rem;text-overflow:ellipsis;white-space:nowrap }
+  @media(max-width:42rem) {
+    .range {order:3}
+    .time {order:2}
+    .speed {order:4}
+    .controls {gap:.5rem;justify-content:space-between}
+    input[type=range] {min-width:4rem;margin:0}
+    .play {flex:none}
+    .time {min-width:0;font-size:.78rem}
+    .feed .kn {white-space:normal;overflow-wrap:anywhere}
+  }
   .empty { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.85rem; padding: 0.65rem; border: 1px dashed var(--line); border-radius: 6px; }
   @media (max-width: 60rem) { .layout { grid-template-columns: minmax(0,1fr); } .feed ol { max-height: 18rem; } }
 </style>

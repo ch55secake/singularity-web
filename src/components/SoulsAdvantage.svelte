@@ -93,7 +93,7 @@
         </div>
       {/if}
     </div>
-    <p class="note">Select a snapshot to open the map · Largest swings between complete snapshots</p>
+    <p class="note">Biggest swings</p>
     <div class="swings">
       {#each lead.map((v,i) => ({t:times[i],delta:v-lead[i-1]})).slice(1).filter(s => s.delta).sort((a,b) => Math.abs(b.delta)-Math.abs(a.delta)).slice(0,3) as swing (swing.t)}
         <button class:team-0={swing.delta>0} class:team-1={swing.delta<0} onclick={() => jump(swing.t)}>

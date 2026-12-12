@@ -55,6 +55,8 @@ export const getLanePairings = () => get<LanePairings>(
 )
 export const getPlayer = (name: string) => get<PlayerAverage>(`/api/players/by-name/${encodeURIComponent(name)}`)
 export const getTracking = () => get<Tracking>('/api/tracking')
+export const getRecords = (id: number) =>
+  get<Record<number, { personal:string[]; hero:string[]; streak:number }>>(`/api/matches/${id}/records`)
 export const getGames = (name: string) => get<Game[]>(`/api/players/by-name/${encodeURIComponent(name)}/games`)
 export const getFavourites = (name: string) =>
   get<{ hero: string; item: string; icon: string | null; games: number }[]>(`/api/players/by-name/${encodeURIComponent(name)}/favourites`)

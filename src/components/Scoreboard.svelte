@@ -1,11 +1,20 @@
 <script lang="ts">
   import HeroIcon from './HeroIcon.svelte'
-  import { TEAMS, fmt, pct, ratio } from '../lib/format'
+  import { TEAMS, fmt, pct, ratio, mmss } from '../lib/format'
+  import { getRecords } from '../lib/api'
+  import { uniqueItemPurchases } from '../lib/build'
+  import Icon from './Icon.svelte'
   import type { MatchDetail, Player } from '../lib/types'
 
   let { match, focus = $bindable() }: { match: MatchDetail; focus: number | null } = $props()
 
-  const minutes = $derived(match.duration_s / 60)
+  const minutes = $derived(Math.max(1,match.duration_s) / 60)
+  const records = $derived(getRecords(match.match_id).catch(() => null))
+  let expanded = $state<number|null>(null)
+  function toggle(slot:number) {
+    focus=slot
+    expanded=expanded===slot ? null : slot
+  }
   const impactValue = (value: number) => {
     const rounded = Math.abs(value) < 0.05 ? 0 : value
     return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}`
@@ -30,6 +39,7 @@
     const vals = match.players.map(c.value)
     return [c.key, c.best === 'min' ? Math.min(...vals) : Math.max(...vals)]
   })))
+  const mvps = $derived(match.players.filter(p => p.impact.score===bests.impact && bests.impact>0))
 
   const teams = $derived(([match.winning_team, 1 - match.winning_team] as (0 | 1)[]).map((t) => ({
     t, players: match.players.filter((p) => p.team === t).sort((a, b) => b.souls - a.souls),
@@ -39,34 +49,76 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Scoreboard</h2>
-    <span class="hint">Click a player to follow them across tabs. <span class="best-key">Bold</span> marks the best in the match.</span>
+    <span class="hint">Select a player for items, records and impact. <span class="best-key">Bold</span> marks the best in the match.</span>
   </div>
   <div class="scroll-x data-scroll" role="region" aria-label="Scoreboard statistics">
     <table class="num">
       <thead>
-        <tr><th class="who">Player</th>{#each cols as c (c.key)}<th title={c.title}>{c.label}</th>{/each}</tr>
+        <tr><th class="who">Player</th>{#each cols as c (c.key)}<th data-key={c.key} title={c.title}>{c.label}</th>{/each}</tr>
       </thead>
       {#each teams as { t, players } (t)}
         <tbody class="team-{t}">
           <tr class="team-row"><th colspan={cols.length + 1}><span class="swatch"></span>{TEAMS[t].name}{t === match.winning_team ? ' · Victory' : ' · Defeat'}</th></tr>
           {#each players as p (p.slot)}
-            <tr class:focus={focus === p.slot} class:member={!!p.member} onclick={() => (focus = p.slot)}>
+            {@const items = uniqueItemPurchases(p.build)}
+            {@const open = expanded===p.slot}
+            <tr class:focus={focus === p.slot} class:member={!!p.member} onclick={() => toggle(p.slot)}>
               <td class="who">
-                <button class="who-btn" onclick={() => (focus = p.slot)} aria-pressed={focus === p.slot}>
+                <button class="who-btn" aria-expanded={open} onclick={e => { e.stopPropagation(); toggle(p.slot) }}>
+                  <span class:open><Icon name="chevron-right" size={13}/></span>
                   <HeroIcon hero={p.hero} team={t} size={32} />
                   <span class="names">
-                    <span class="hero">{p.hero.name}</span>
-                    {#if p.member}<span class="tag">{p.member.name}</span>{/if}
+                    <span class="hero">{p.hero.name}{#if mvps.includes(p)} <b class="mvp">{mvps.length>1 ? 'Co-MVP' : 'MVP'}</b>{/if}</span>
+                    <span class="tag">{p.member?.name ?? ''}
+                      {#await records then rows}
+                        {@const awards = rows?.[p.slot]}
+                        {#if awards?.personal.length} · Personal best{:else if awards?.hero.length} · Hero best{/if}
+                      {/await}
+                    </span>
                   </span>
                 </button>
               </td>
               {#each cols as c (c.key)}
-                <td class:best={c.value(p) === bests[c.key]}
+                <td data-key={c.key} class:best={c.value(p) === bests[c.key]}
                   class:positive={c.key === 'impact' && p.impact.score > 0}
                   class:negative={c.key === 'impact' && p.impact.score < 0}
                   title={c.key === 'impact' ? `Combat ${impactValue(p.impact.combat)} · Economy ${impactValue(p.impact.economy)} · Utility ${impactValue(p.impact.utility)} · Survival ${impactValue(p.impact.survival)} · v${match.impact_score_version}` : undefined}>{c.show(p)}</td>
               {/each}
             </tr>
+            {#if open}
+              <tr class="detail"><td colspan={cols.length+1}>
+                <div class="breakdown">
+                  <div class="split">
+                    {#each ['combat','economy','utility','survival'] as const as key (key)}
+                      <span>{key} <strong>{impactValue(p.impact[key])}</strong></span>
+                    {/each}
+                  </div>
+                  <div class="split extra">
+                    {#each cols.slice(3,-1) as col (col.key)}
+                      <span>{col.label} <strong>{col.show(p)}</strong></span>
+                    {/each}
+                  </div>
+                  {#await records}
+                    <small>Checking earlier games…</small>
+                  {:then rows}
+                    {@const awards = rows?.[p.slot]}
+                    {#if !rows}<small>Record history unavailable.</small>{/if}
+                    {#if awards?.personal.length}<b class="award">Personal best · {awards.personal.join(' · ')}</b>{/if}
+                    {#if awards?.hero.length}<b class="award">{p.hero.name} best · {awards.hero.join(' · ')}</b>{/if}
+                    {#if awards?.streak}<b class="award">{awards.streak} consecutive wins</b>{/if}
+                  {/await}
+                  <span class="label">Item purchases · {items.length}</span>
+                  <div class="items">
+                    {#each items as item,i (i)}
+                      <div>
+                        {#if item.icon}<img src={item.icon} alt="" width="32" height="32" loading="lazy"/>{/if}
+                        <span>{item.name}<small>{mmss(item.t)}{item.sold_t ? ` · Sold ${mmss(item.sold_t)}` : ''}</small></span>
+                      </div>
+                    {:else}<small>No items recorded.</small>{/each}
+                  </div>
+                </div>
+              </td></tr>
+            {/if}
           {/each}
         </tbody>
       {/each}
@@ -92,8 +144,47 @@
   td.best { color: var(--fg); font-weight: 700; }
   td.positive { color: var(--good); }
   td.negative { color: var(--bad); }
-  .who-btn { display: flex; width: 100%; align-items: center; gap: 0.65rem; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .who-btn { display: flex; width: 100%; align-items: center; gap: 0.45rem; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .who-btn > span:first-child {display:grid;transition:transform var(--duration-fast)}
+  .open {transform:rotate(90deg)}
+  .mvp,.award {color:var(--amber)}
+  .mvp {font-size:.68rem;letter-spacing:.04em}
+  .detail td {white-space:normal;text-align:left;cursor:default;background:var(--panel-2);border-left:3px solid var(--team)}
+  .breakdown {display:grid;gap:.85rem;padding:.75rem;animation:reveal .2s var(--ease-out)}
+  .split {display:flex;gap:.5rem 1.3rem;flex-wrap:wrap;text-transform:capitalize}
+  .split strong {color:var(--fg)}
+  .extra {display:none}
+  .items {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:.6rem}
+  .items div {display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--fg)}
+  .items small {display:block;color:var(--muted);margin-top:.2rem}
+  .items img {border-radius:6px}
+  @keyframes reveal {from {opacity:0;transform:translateY(-3px)}}
   .names { display: grid; line-height: 1.2; }
   .hero { color: var(--fg); font-weight: 600; }
   .tag { color: var(--member); font-size: 0.78rem; font-weight: 600; }
+  @media (max-width:80rem) {
+    table {min-width:0;table-layout:fixed}
+    [data-key]:not([data-key=k],[data-key=d],[data-key=a],[data-key=impact],[data-key=souls],[data-key=dmg]) {display:none}
+    .extra {display:flex}
+    .who {width:30%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+    [data-key=k],[data-key=d],[data-key=a] {width:7%}
+  }
+  @media (max-width:60rem) {
+    [data-key=souls],[data-key=dmg] {display:none}
+    .who {width:48%}
+    [data-key=k],[data-key=d],[data-key=a] {width:10%}
+    th,td {padding:.6rem .22rem}
+    .who-btn {gap:.24rem}
+    .hero,.tag {font-size:.77rem}
+    .team-row th {white-space:normal}
+    .breakdown {padding:.5rem}
+  }
+  @media(max-width:32rem) {
+    section {padding:.75rem}
+    .who-btn > span:first-child {display:none}
+    .mvp {display:block}
+    thead th {letter-spacing:0;font-size:.65rem}
+    .items {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .items div {font-size:.74rem;overflow-wrap:anywhere}
+  }
 </style>

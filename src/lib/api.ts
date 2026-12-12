@@ -1,4 +1,4 @@
-import type { LanePairings, LaneStats, MatchDetail, MatchSession, MatchSummary, PlayerAverage, ResourceReparseStatus } from './types'
+import type { Game, LanePairings, LaneStats, MatchDetail, MatchSession, MatchSummary, PlayerAverage, ResourceReparseStatus, Tracking } from './types'
 
 async function get<T>(path: string, notFoundMessage = 'This match isn’t on the server. Check the link, or it may not have been processed yet.'): Promise<T> {
   const res = await fetch(path, { headers: { Accept: 'application/json' } })
@@ -54,3 +54,5 @@ export const getLanePairings = () => get<LanePairings>(
   'Lane pairing data isn’t available yet.',
 )
 export const getPlayer = (name: string) => get<PlayerAverage>(`/api/players/by-name/${encodeURIComponent(name)}`)
+export const getTracking = () => get<Tracking>('/api/tracking')
+export const getGames = (name: string) => get<Game[]>(`/api/players/by-name/${encodeURIComponent(name)}/games`)

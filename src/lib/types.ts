@@ -2,6 +2,41 @@
 
 export type Team = 0 | 1;
 
+export interface Game {
+  id: number
+  start: number
+  seconds: number
+  team: Team
+  winner: Team
+  hero: string
+  kills: number
+  deaths: number
+  assists: number
+  souls: number
+  damage: number | null
+  hits: number
+  misses: number
+  impact: number | null
+}
+
+export interface Scout {
+  team: Team
+  hero: string
+  rank: string
+  friend: boolean
+  hero_games: [number, number] | null
+  recent: [number, number] | null
+  stack: string | null
+}
+
+export interface Tracking {
+  now: number
+  online: number
+  collectors: number
+  workers: Record<string, number>
+  games: { id: number; phase: 'live' | 'waiting' | 'processing' | 'unconfirmed'; start: number; end: number | null; scout: Scout[] | null }[]
+}
+
 export interface Hero {
   id: number;
   name: string;

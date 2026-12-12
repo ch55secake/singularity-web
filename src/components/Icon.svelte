@@ -1,10 +1,14 @@
 <script lang="ts">
-  export type IconName = 'alert' | 'arrow-right' | 'check' | 'chevron-left' | 'chevron-right' | 'close' | 'copy' | 'inbox' | 'info' | 'lanes' | 'matches' | 'menu' | 'pause' | 'play' | 'players' | 'retry' | 'search' | 'sessions'
+  export type IconName = 'dashboard' | 'pulse' | 'alert' | 'arrow-right' | 'check' | 'chevron-left' | 'chevron-right' | 'close' | 'copy' | 'inbox' | 'info' | 'lanes' | 'matches' | 'menu' | 'pause' | 'play' | 'players' | 'retry' | 'search' | 'sessions'
   let { name, size = 18, label }: { name: IconName; size?: number; label?: string } = $props()
 </script>
 
 <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden={label ? undefined : 'true'} aria-label={label} role={label ? 'img' : undefined}>
-  {#if name === 'alert'}
+  {#if name === 'dashboard'}
+    <path d="M3 3h7v10H3zM14 3h7v6h-7zM14 13h7v8h-7zM3 17h7v4H3z"/>
+  {:else if name === 'pulse'}
+    <path d="M2 12h5l3-9 4 18 3-9h5"/>
+  {:else if name === 'alert'}
     <path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
   {:else if name === 'arrow-right'}
     <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>

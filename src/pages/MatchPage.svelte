@@ -187,7 +187,7 @@
 {:else}
   <div class="page">
     <nav class="breadcrumb match-crumb" aria-label="Breadcrumb">
-      <a href="/">Matches</a><Icon name="chevron-right" size={14} /><span class="current">Match {match.match_id}</span>
+      <a href="/matches">Matches</a><Icon name="chevron-right" size={14} /><span class="current">Match {match.match_id}</span>
       <button class="copy-link" type="button" onclick={copyMatchLink}><Icon name="copy" size={14} />Copy link</button>
     </nav>
     <header class="hero panel">

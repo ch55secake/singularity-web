@@ -3,6 +3,8 @@
   import type { MatchSummary } from '../lib/types'
   import { ago, mmss } from '../lib/format'
   import HeroIcon from '../components/HeroIcon.svelte'
+  import HeroArt from '../components/HeroArt.svelte'
+  import WinRing from '../components/WinRing.svelte'
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
@@ -40,13 +42,14 @@
 
 <svelte:head><title>Overview · Singularity</title></svelte:head>
 <div class="insights">
-  <header class="intro"><h1>Overview</h1><p>Group results · Weeks reset Sunday at 20:00 UTC</p></header>
+  <header class="intro"><h1>Overview</h1></header>
   {#await load}
     <LoadingSkeleton variant="cards" label="Loading group results"/>
   {:then group}
     {@const games = inWeek(group.settled, previous)}
     {@const wins = games.filter(m => result(m) === 'Win').length}
     {@const latest = group.matches[0]}
+    {@const minutes = Math.floor(games.reduce((total,m) => total+m.duration_s,0)/60)}
     {#if latest}
       <div class="columns">
         <section class="panel summary">
@@ -54,40 +57,61 @@
             <h2>Weekly record</h2>
             <select aria-label="Week" bind:value={previous}><option value={false}>This week</option><option value={true}>Last week</option></select>
           </div>
-          <div class="record num"><span class="up">{wins}W</span> <span class="down">{games.length-wins}L</span></div>
-          <div class="ratio" class:empty={!games.length}><i style:width={`${games.length ? wins/games.length*100 : 0}%`}></i></div>
-          <p>{games.length ? `${Math.round(wins/games.length*100)}% wins · ${games.length} games` : 'No results yet'} · Split teams excluded</p>
+          <div class="week">
+            <WinRing rate={games.length ? wins/games.length : null}/>
+            <div>
+              <div class="record"><span class="up">{wins}W</span> <span class="down">{games.length-wins}L</span></div>
+              <p>{games.length ? `${games.length} games · ${Math.floor(minutes/60)}h ${minutes%60}m` : 'No results yet'}</p>
+            </div>
+          </div>
+          <details class="notes">
+            <summary>Weekly scoring</summary>
+            <p>Weeks reset Sunday at 20:00 UTC. Split teams don’t count. MVP goes to the highest total impact.</p>
+          </details>
         </section>
+        <article class="panel latest illustrated">
+          <HeroArt src={friends(latest)[0].hero.card}/>
+          <span class="label">Latest match · {ago(latest.start_time)}</span>
+          <h2><span class:up={result(latest)==='Win'} class:down={result(latest)==='Loss'}>{result(latest)}</span> <small>{mmss(latest.duration_s)}</small></h2>
+          {#each friends(latest) as p (p.slot)}
+            <div class="line"><HeroIcon hero={p.hero} team={p.team} size={30}/><strong>{p.member?.name}</strong><span>{p.kills} / {p.deaths} / {p.assists}</span></div>
+          {/each}
+          <a class="action" href="/m/{latest.uuid}" aria-label="Review match {latest.match_id}">Review match <Icon name="arrow-right"/></a>
+        </article>
+      </div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Recent form</h2>
+          {#if group.streak>1}
+            {@const winning = result(group.settled[0])==='Win'}
+            <strong class:up={winning} class:down={!winning}>{group.streak} {winning?'wins':'losses'} in a row</strong>
+          {:else}<small>Latest →</small>{/if}
+        </div>
+        <div class="form" aria-label="Recent games, oldest to newest">
+          {#each group.settled.slice(0, 15).reverse() as game (game.uuid)}
+            <a href="/m/{game.uuid}" class:up={result(game)==='Win'} class:down={result(game)==='Loss'} title="{result(game)} · {game.match_id}" aria-label="{result(game)} · {game.match_id}">{result(game)[0]}</a>
+          {:else}<p>No shared results yet.</p>{/each}
+        </div>
+      </section>
+      <div class="columns">
         <section class="panel">
           <div class="panel-head"><h2>Weekly MVP</h2><span class="label">Total impact</span></div>
           {#await ranking(games)}
             <p>Adding up impact…</p>
           {:then leaders}
+            {@const scale = Math.max(1,...leaders.map(row => Math.abs(row.impact)))}
             {#each leaders.slice(0, 5) as row, i (row.name)}
-              <a class="line" href="/p/{encodeURIComponent(row.name)}"><strong class:leader={i === 0}>{i+1}. {row.name}</strong><small>{row.count} games</small><b class="num">{row.impact > 0 ? '+' : ''}{row.impact.toFixed(1)}</b></a>
+              {@const player=games.flatMap(friends).find(p=>p.member?.name===row.name)}
+              <a class="line rank" href="/p/{encodeURIComponent(row.name)}">
+                <strong class:leader={i === 0}>{i+1}</strong>
+                {#if player}<HeroIcon hero={player.hero} size={36}/>{/if}
+                <span><strong>{row.name}</strong><small>{row.count} games</small></span>
+                <span class="impact" aria-hidden="true"><i class:negative={row.impact<0} style:width={`${Math.abs(row.impact)/scale*50}%`}></i></span>
+                <b class:up={row.impact>0} class:down={row.impact<0}>{row.impact > 0 ? '+' : ''}{row.impact.toFixed(1)}</b>
+              </a>
             {:else}<p>No scored games this week.</p>{/each}
           {:catch}<p>Impact scores are unavailable right now.</p>{/await}
         </section>
-      </div>
-      <section class="panel">
-        <div class="panel-head"><h2>Recent form</h2>{#if group.streak}<strong>{group.streak} {result(group.settled[0]).toLowerCase()} streak</strong>{/if}</div>
-        <div class="form">
-          {#each group.settled.slice(0, 15).reverse() as game (game.uuid)}
-            <a href="/m/{game.uuid}" class:up={result(game)==='Win'} class:down={result(game)==='Loss'} title="{result(game)} · {game.match_id}" aria-label="{result(game)} · {game.match_id}">{result(game)[0]}</a>
-          {/each}
-        </div>
-        <small>Oldest → newest · Select a result to open the match</small>
-      </section>
-      <div class="columns">
-        <article class="panel latest">
-          {#if friends(latest)[0].hero.card}<img src={friends(latest)[0].hero.card} alt=""/>{/if}
-          <span class="label">Latest match · {ago(latest.start_time)}</span>
-          <h2>{result(latest)} · {mmss(latest.duration_s)}</h2>
-          {#each friends(latest) as p (p.slot)}
-            <div class="line"><HeroIcon hero={p.hero} team={p.team} size={28}/><strong>{p.member?.name}</strong><span>{p.kills}/{p.deaths}/{p.assists}</span></div>
-          {/each}
-          <a class="action" href="/m/{latest.uuid}">Review {latest.match_id} <Icon name="arrow-right"/></a>
-        </article>
         <section class="panel">
           <div class="panel-head"><h2>Previous games</h2><a href="/matches">Full history →</a></div>
           {#each group.matches.slice(1,6) as game (game.uuid)}
@@ -104,20 +128,30 @@
 </div>
 
 <style>
-  .record {font-size:clamp(2.6rem,5vw,4.4rem);letter-spacing:-.065em;font-weight:700;margin-top:1.5rem}
-  .ratio {height:7px;background:var(--bad);border-radius:9px;overflow:hidden;margin:1rem 0}
-  .ratio.empty {background:var(--line)}
-  .ratio i {display:block;background:var(--good);height:100%;transition:width .25s}
-  .summary {background:linear-gradient(125deg,#112321,#0c0d0f 64%)}
+  .record {font-size:clamp(1.9rem,4vw,3.3rem);letter-spacing:-.055em;font-weight:700}
+  .week {display:flex;gap:clamp(.9rem,3vw,2rem);align-items:center;flex:1;padding:.2rem 0 1rem;--ring-size:clamp(5.4rem,12vw,8.5rem)}
+  .summary {display:flex;flex-direction:column;background:linear-gradient(125deg,#102522,#0c0d0f 74%)}
+  .rank small {display:block}
+  .rank b {width:3rem;text-align:right}
+  .rank span:has(small) {min-width:24%}
+  .impact {flex:1;height:.55rem;position:relative;border-radius:1rem;background:var(--panel-2)}
+  .impact::before {content:"";position:absolute;left:50%;inset-block:-.3rem;border-left:1px solid var(--faint)}
+  .impact i {position:absolute;left:50%;height:100%;background:var(--good);border-radius:1rem}
+  .impact .negative {left:auto;right:50%;background:var(--bad)}
   .leader {color:var(--amber)}
-  .form {display:flex;gap:clamp(2px,.5vw,9px);margin-bottom:.7rem}
-  .form a {flex:1;display:grid;place-items:center;background:color-mix(in srgb,currentColor 13%,transparent);border-bottom:2px solid;border-radius:5px;padding:.8rem 0;font-size:clamp(.68rem,2vw,.95rem);font-weight:700}
+  .form {display:flex;gap:clamp(2px,.5vw,9px)}
+  .form a {flex:1;display:grid;place-items:center;background:color-mix(in srgb,currentColor 13%,transparent);border-bottom:2px solid;border-radius:5px;padding:.5rem 0;font-size:clamp(.72rem,2vw,.95rem);font-weight:700}
   .form a:hover {transform:translateY(-3px)}
-  .latest {isolation:isolate;position:relative;overflow:hidden;background:#111521}
-  .latest img {position:absolute;right:0;top:0;height:100%;width:50%;object-fit:cover;object-position:center 22%;opacity:.62;mask-image:linear-gradient(90deg,transparent,#000);z-index:-1}
-  .latest h2 {font-size:1.9rem;margin:.8rem 0}
+  .latest {display:flex;flex-direction:column;align-items:start}
+  .latest h2 {font-size:2rem;margin:.4rem 0}
+  .latest h2 small {font-weight:500}
   .latest .line {justify-content:start;border:0;gap:.6rem;padding:.22rem 0}
   .latest .line strong {min-width:5rem}
-  .action {display:inline-flex;gap:.7rem;align-items:center;margin-top:1rem;color:var(--member)}
+  .action {display:inline-flex;gap:.7rem;align-items:center;margin-top:auto;padding-top:1rem;color:var(--member);font-weight:600}
   .portraits {display:flex;flex-wrap:wrap;gap:.22rem}
+  @media (max-width:30rem) {
+    .latest {--art-width:42%;text-shadow:0 1px 4px #000}
+    .rank {gap:.4rem}
+    .week p {font-size:.8rem}
+  }
 </style>

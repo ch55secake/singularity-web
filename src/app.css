@@ -6,8 +6,8 @@
   --panel-2: #191a1e;
   --line: #2b2d33;
   --fg: #f4f4f5;
-  --muted: #9698a2;
-  --faint: #62646d;
+  --muted: #aaadb8;
+  --faint: #878b97;
   --amber: #eda84a;
   --sapphire: #659df5;
   --good: #55c594;
@@ -60,6 +60,14 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 p { margin: 0; }
 
 .num { font-variant-numeric: tabular-nums; }
+.illustrated { isolation:isolate; position:relative; overflow:hidden; background:linear-gradient(115deg,#101216 36%,#22273b); }
+.notes { color:var(--muted); font-size:.84rem; line-height:1.6 }
+.notes summary { cursor:pointer; width:fit-content; padding:.4rem 0; font-weight:600; }
+.notes summary:hover { color:var(--fg) }
+.notes[open] summary { margin-bottom:.35rem; color:var(--fg) }
+.notes p { max-width:68ch }
+.meter { display:block; overflow:hidden; height:.4rem; background:var(--line); border-radius:1rem; }
+.meter > i { display:block; height:100%; background:var(--good); border-radius:inherit; transition:width .2s var(--ease-out) }
 .insights { display:grid; grid-template-columns:minmax(0,1fr); gap:1.2rem; font-variant-numeric:tabular-nums }
 .insights .columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
 .insights .intro p { margin-top:.55rem }
@@ -76,9 +84,9 @@ p { margin: 0; }
   .insights .columns { grid-template-columns:minmax(0,1fr) }
 }
 .label {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.065em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -106,7 +114,7 @@ p { margin: 0; }
 }
 .intro { position: relative; padding-left: 1.1rem; }
 .intro::before { content: ''; position: absolute; inset: 0.1rem auto 0.1rem 0; width: 2px; border-radius: 2px; background: linear-gradient(var(--amber), var(--sapphire)); box-shadow: 0 0 18px color-mix(in srgb, var(--sapphire) 38%, transparent); }
-.intro h1 { width: fit-content; font-family: var(--body) !important; font-size: clamp(2.4rem, 5vw, 3.4rem) !important; font-weight: 700 !important; line-height: 0.98 !important; letter-spacing: -0.06em !important; text-transform: none !important; background: linear-gradient(100deg, var(--fg) 35%, #b9bbc4); background-clip: text; color: transparent; }
+.intro h1 { width: fit-content; font-family: var(--body) !important; font-size: clamp(2rem, 4vw, 2.7rem) !important; font-weight: 700 !important; line-height: 1.1 !important; letter-spacing: -0.05em !important; text-transform: none !important; }
 .team-0 { --team: var(--amber); }
 .team-1 { --team: var(--sapphire); }
 .scroll-x { overflow-x: auto; min-width: 0; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }

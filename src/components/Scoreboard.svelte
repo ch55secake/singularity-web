@@ -49,7 +49,7 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Scoreboard</h2>
-    <span class="hint">Select a player for items, records and impact. <span class="best-key">Bold</span> marks the best in the match.</span>
+    <span class="hint"><span class="best-key">Bold</span> = match best</span>
   </div>
   <div class="scroll-x data-scroll" role="region" aria-label="Scoreboard statistics">
     <table class="num">

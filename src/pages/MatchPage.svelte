@@ -319,7 +319,11 @@
     to { opacity: 1; transform: none; }
   }
   @media (max-width: 40rem) {
-    .hero { grid-template-columns: 1fr 1fr; }
+    .tabs {justify-content:space-between;gap:0}
+    .tabs button {padding:.8rem .22rem;font-size:clamp(.68rem,3.2vw,.88rem)}
+    .tabs button::after {inset-inline:.15rem}
+    .outcome {font-size:clamp(1rem,5vw,1.6rem)}
+    .hero { padding:1rem; grid-template-columns: 1fr 1fr; }
     .centre { grid-column: 1 / -1; order: -1; }
     .lineup { display: none; }
   }

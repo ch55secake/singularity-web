@@ -1,18 +1,19 @@
 <script lang="ts">
   import { TEAMS, compact, fmt, mmss } from '../lib/format'
   import type { MatchDetail } from '../lib/types'
+  import { economies } from '../lib/replay'
 
-  let { match }: { match: MatchDetail } = $props()
+  let { match, jump }: { match: MatchDetail; jump: (time:number) => void } = $props()
 
   const W = 760, H = 260, L = 52, R = 16, T = 16, B = 30
-  const times = $derived(match.players[0].timeline.t)
-  const totals = $derived(([0, 1] as const).map((t) =>
-    times.map((_, i) => match.players.filter((p) => p.team === t).reduce((a, p) => a + p.timeline.souls[i], 0))))
+  const samples = $derived(economies(match))
+  const times = $derived(samples.map(row => row.t))
+  const totals = $derived(([0,1] as const).map(team => samples.map(row => row.souls[team])))
   // Positive = Amber ahead.
   const lead = $derived(times.map((_, i) => totals[0][i] - totals[1][i]))
   const flat = $derived(lead.every((v) => v === 0))
   const span = $derived(niceSpan(Math.max(1000, ...lead.map(Math.abs))))
-  const tmax = $derived(times[times.length - 1])
+  const tmax = $derived(times.at(-1) || 1)
   const x = (t: number) => L + ((W - L - R) * t) / tmax
   const y = (v: number) => T + ((H - T - B) * (span - v)) / (2 * span)
 
@@ -28,13 +29,13 @@
 
   let hover = $state<number | null>(null)
   let svg = $state<SVGSVGElement>()
-  function move(e: PointerEvent) {
-    if (!svg) return
+  function nearest(e: MouseEvent) {
+    if (!svg) return 0
     const r = svg.getBoundingClientRect()
     const px = ((e.clientX - r.left) * W) / r.width
     let best = 0
     times.forEach((t, i) => { if (Math.abs(x(t) - px) < Math.abs(x(times[best]) - px)) best = i })
-    hover = best
+    return best
   }
 </script>
 
@@ -43,11 +44,13 @@
     <h2>Souls lead</h2>
     <span class="legend"><span class="team-0"><i></i>{TEAMS[0].short} ahead</span><span class="team-1"><i></i>{TEAMS[1].short} ahead</span></span>
   </div>
-  {#if flat}
-    <p class="note">Both teams had the same souls all game. This looks like a fixed-economy mode, so there’s no lead to chart.</p>
+  {#if !times.length}
+    <p class="note">No complete soul snapshots recorded.</p>
+  {:else if flat}
+    <p class="note">Both teams were tied at every recorded snapshot.</p>
   {:else}
     <div class="chart">
-      <svg bind:this={svg} viewBox="0 0 {W} {H}" role="img" aria-label="Team souls lead over time" onpointermove={move} onpointerleave={() => (hover = null)}>
+      <svg bind:this={svg} viewBox="0 0 {W} {H}" role="img" aria-label="Team souls lead over time">
         <defs>
           <clipPath id="above"><rect x={L} y={T} width={W - L - R} height={y(0) - T} /></clipPath>
           <clipPath id="below"><rect x={L} y={y(0)} width={W - L - R} height={H - B - y(0)} /></clipPath>
@@ -70,6 +73,16 @@
           <circle cx={x(times[hover])} cy={y(lead[hover])} r="5" fill={lead[hover] >= 0 ? 'var(--amber)' : 'var(--sapphire)'} stroke="var(--panel)" stroke-width="2" />
         {/if}
       </svg>
+      <button class="scrub" aria-label="Open selected soul snapshot on map. Use left and right arrows to select."
+        onpointermove={e => hover=nearest(e)} onpointerleave={() => hover=null}
+        onfocus={() => hover ??= 0} onblur={() => hover=null}
+        onkeydown={e => {
+          if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
+            e.preventDefault()
+            hover=Math.min(times.length-1,Math.max(0,(hover ?? 0)+(e.key==='ArrowRight'?1:-1)))
+          }
+        }}
+        onclick={e => jump(times[e.detail ? nearest(e) : hover ?? 0])}></button>
       {#if hover !== null}
         {@const i = hover}
         <div class="tip num" class:left={x(times[i]) < W * 0.18} class:right={x(times[i]) > W * 0.82} style:left="{(x(times[i]) / W) * 100}%">
@@ -80,11 +93,22 @@
         </div>
       {/if}
     </div>
-    <p class="note">Total souls (net worth) of each team, sampled at {times.length} points in the match.</p>
+    <p class="note">Select a snapshot to open the map · Largest swings between complete snapshots</p>
+    <div class="swings">
+      {#each lead.map((v,i) => ({t:times[i],delta:v-lead[i-1]})).slice(1).filter(s => s.delta).sort((a,b) => Math.abs(b.delta)-Math.abs(a.delta)).slice(0,3) as swing (swing.t)}
+        <button class:team-0={swing.delta>0} class:team-1={swing.delta<0} onclick={() => jump(swing.t)}>
+          {mmss(swing.t)} · {TEAMS[swing.delta>0?0:1].short} +{fmt(Math.abs(swing.delta))} →
+        </button>
+      {/each}
+    </div>
   {/if}
 </section>
 
 <style>
+  .scrub {position:absolute;inset:0;background:transparent;border:0;cursor:crosshair}
+  .swings {display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}
+  .swings button {background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--team);font-size:.85rem;padding:.6rem;cursor:pointer}
+  .swings button:hover {border-color:currentColor}
   .legend { display: flex; gap: 1rem; font-size: 0.82rem; color: var(--muted); }
   .legend span, .tip span { display: inline-flex; align-items: center; gap: 0.4rem; }
   i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--team); display: inline-block; }

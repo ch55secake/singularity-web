@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte'
+  import ReplayInsights from '../components/ReplayInsights.svelte'
   import { getLaneStats, getMatch, getResourceReparseStatus, requestResourceReparse } from '../lib/api'
   import { TEAMS, fmt, mmss, when } from '../lib/format'
   import { route, setHash } from '../lib/router.svelte'
@@ -40,6 +42,17 @@
 
   function selectTab(id: string) {
     setHash(id === 'overview' ? '' : id)
+  }
+
+  async function jump(time: number) {
+    const url = new URL(location.href)
+    url.searchParams.set('t', String(time))
+    if (focus!==null) url.searchParams.set('slot', String(focus))
+    history.replaceState(history.state,'',url)
+    selectTab('map')
+    await tick()
+    document.getElementById('match-tab-map')?.focus({preventScroll:true})
+    document.querySelector('.tabs')?.scrollIntoView({block:'start'})
   }
 
   function loadLaneStats() {
@@ -89,8 +102,9 @@
       (loaded) => {
         if (cancelled) return
         match = loaded
-        const firstMember = loaded.players.find((p) => p.member)
-        focus = (firstMember ?? [...loaded.players].sort((a, b) => b.hero_damage - a.hero_damage)[0]).slot
+        const slot = new URLSearchParams(location.search).get('slot')
+        const initial = loaded.players.find(p => String(p.slot)===slot) ?? loaded.players.find(p => p.member)
+        focus = (initial ?? [...loaded.players].sort((a, b) => b.hero_damage - a.hero_damage)[0])?.slot ?? null
       },
       (e: Error) => {
         if (!cancelled) error = e.message
@@ -235,7 +249,8 @@
         <div class="tab-content">
           {#if tab === 'overview'}
             <Scoreboard {match} bind:focus />
-            <SoulsAdvantage {match} />
+            <SoulsAdvantage {match} {jump} />
+            <ReplayInsights {match} bind:focus {jump}/>
           {:else if tab === 'combat'}
             <AimTable {match} bind:focus />
             <section class="panel">
@@ -286,7 +301,7 @@
   .score .team-1 { color: var(--sapphire); }
   .dash { color: var(--faint); }
   .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.9rem; font-size: 0.88rem; }
-  .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs { scroll-margin-top:4rem; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
   .tabs button { position: relative; background: none; border: 0; padding: 0.65rem 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: color var(--duration-fast) ease, background var(--duration-fast) ease; }
   .tabs button::after { content: ''; position: absolute; right: 0.7rem; bottom: -1px; left: 0.7rem; height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, var(--amber), var(--sapphire)); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease-out); }
   .tabs button:hover { color: var(--fg); background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.035)); }

@@ -2,6 +2,10 @@
 import { tick } from 'svelte'
 import { navigate, route } from './lib/router.svelte'
 import MatchList from './pages/MatchList.svelte'
+import Dashboard from './pages/Dashboard.svelte'
+import LivePage from './pages/LivePage.svelte'
+import { listMatches } from './lib/api'
+import type { MatchSummary } from './lib/types'
 import MatchPage from './pages/MatchPage.svelte'
 import PlayersPage from './pages/PlayersPage.svelte'
 import PlayerPage from './pages/PlayerPage.svelte'
@@ -23,21 +27,32 @@ let commandQuery = $state('')
 let commandIndex = $state(0)
 let commandInput = $state<HTMLInputElement>()
 
-const commands = $derived([
-  { label: 'Matches', detail: 'Browse and filter recent games', href: '/', icon: 'matches' as const },
+let archive = $state.raw<MatchSummary[]>([])
+const sections = [
+  { label: 'Overview', detail: 'Weekly results, form and MVP', href: '/', icon: 'dashboard' as const },
+  { label: 'Live', detail: 'Scouting and collector health', href: '/live', icon: 'pulse' as const },
+  { label: 'Matches', detail: 'Browse and filter games', href: '/matches', icon: 'matches' as const },
   { label: 'Sessions', detail: 'Review grouped play sessions', href: '/sessions', icon: 'sessions' as const },
   { label: 'Lanes', detail: 'Compare tracked-player lane duos', href: '/lanes', icon: 'lanes' as const },
   { label: 'Players', detail: 'Open the player directory', href: '/players', icon: 'players' as const },
-  ...(playerName ? [{ label: playerName, detail: 'Return to this player profile', href: `/p/${encodeURIComponent(playerName)}`, icon: 'players' as const }] : []),
+]
+const commands = $derived([
+  ...sections,
+  ...[...new Set(archive.flatMap(m => m.players.flatMap(p => p.member ? [p.member.name] : [])))].map(name =>
+    ({ label: name, detail: 'Player profile', href: `/p/${encodeURIComponent(name)}`, icon: 'players' as const })),
+  ...(/^\d+$/.test(commandQuery.trim()) ? archive.filter(m => String(m.match_id).includes(commandQuery.trim())).slice(0, 6).map(m =>
+    ({ label: `Match ${m.match_id}`, detail: m.mode, href: `/m/${m.uuid}`, icon: 'matches' as const })) : []),
 ])
 const filteredCommands = $derived(commands.filter((command) => `${command.label} ${command.detail}`.toLowerCase().includes(commandQuery.trim().toLowerCase())))
-const currentSection = $derived(route.path === '/' ? 'Matches' : sessionsPage ? 'Sessions' : lanesPage ? 'Lanes' : playersPage ? 'Players' : matchUuid ? 'Match details' : playerName ?? 'Singularity')
+const path = $derived(route.path.replace(/\/$/, '') || '/')
+const currentSection = $derived(sections.find(item => item.href === path)?.label ?? (matchUuid ? 'Match details' : playerName ?? 'Singularity'))
 
 async function openCommand() {
   navOpen = false
   commandQuery = ''
   commandIndex = 0
   commandOpen = true
+  void listMatches().then(matches => archive = matches).catch(() => {})
   await tick()
   commandInput?.focus()
 }
@@ -96,10 +111,9 @@ $effect(() => {
 
     <nav class="side-nav" aria-label="Primary navigation">
       <span class="nav-label">Workspace</span>
-      <a href="/" aria-current={route.path === '/' ? 'page' : undefined}><Icon name="matches" size={17} /><span>Matches</span></a>
-      <a href="/sessions" aria-current={sessionsPage ? 'page' : undefined}><Icon name="sessions" size={17} /><span>Sessions</span></a>
-      <a href="/lanes" aria-current={lanesPage ? 'page' : undefined}><Icon name="lanes" size={17} /><span>Lanes</span></a>
-      <a href="/players" aria-current={playersPage ? 'page' : undefined}><Icon name="players" size={17} /><span>Players</span></a>
+      {#each sections as item (item.href)}
+        <a href={item.href} aria-current={path === item.href ? 'page' : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></a>
+      {/each}
       {#if playerName}
         <span class="nav-label context-label">Current</span>
         <a href="/p/{encodeURIComponent(playerName)}" aria-current="page"><Icon name="players" size={17} /><span>{playerName}</span></a>
@@ -124,7 +138,11 @@ $effect(() => {
     <main>
       {#key route.path}
         <div class="route">
-          {#if route.path === '/'}
+          {#if path === '/'}
+            <Dashboard />
+          {:else if path === '/live'}
+            <LivePage />
+          {:else if path === '/matches'}
             <MatchList />
           {:else if sessionsPage}
             <SessionsPage />
@@ -137,7 +155,7 @@ $effect(() => {
           {:else if playerName}
             <PlayerPage name={playerName} />
           {:else}
-            <StatePanel kind="missing" title="Page not found" message="There’s nothing at this address." actionLabel="Go to matches" actionHref="/" />
+            <StatePanel kind="missing" title="Page not found" message="There’s nothing at this address." actionLabel="Go to matches" actionHref="/matches" />
           {/if}
         </div>
       {/key}
@@ -148,7 +166,7 @@ $effect(() => {
 {#if commandOpen}
   <div class="command-backdrop" role="presentation" onclick={(event) => event.target === event.currentTarget && (commandOpen = false)}>
     <div class="command-menu" role="dialog" aria-modal="true" aria-label="Quick navigation">
-      <div class="command-input"><Icon name="search" size={18} /><input bind:this={commandInput} bind:value={commandQuery} onkeydown={onCommandKeydown} placeholder="Search destinations…" aria-label="Search destinations" /><kbd>ESC</kbd></div>
+      <div class="command-input"><Icon name="search" size={18} /><input bind:this={commandInput} bind:value={commandQuery} onkeydown={onCommandKeydown} placeholder="Pages, friends or match ID…" aria-label="Quick search" /><kbd>ESC</kbd></div>
       <div class="command-results" role="listbox" aria-label="Destinations">
         {#each filteredCommands as command, index (command.href)}
           <button class:active={index === commandIndex} type="button" role="option" aria-selected={index === commandIndex} onmouseenter={() => (commandIndex = index)} onclick={() => runCommand(command.href)}>
@@ -177,7 +195,7 @@ $effect(() => {
   .brand > span { display: grid; min-width: 0; line-height: 1.2; }
   .brand strong { font-size: 0.9rem; letter-spacing: -0.025em; }
   .sidebar-close { display: none; }
-  .side-nav { display: grid; align-content: start; gap: 0.2rem; }
+  .side-nav { display: grid; align-content: start; gap: 0.2rem; overflow-y:auto; padding:3px; }
   .nav-label { padding: 0.65rem 0.65rem 0.3rem; color: var(--faint); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
   .context-label { margin-top: 0.65rem; border-top: 1px solid var(--line); padding-top: 1rem; }
   .side-nav a { position: relative; display: flex; align-items: center; gap: 0.65rem; min-width: 0; padding: 0.58rem 0.65rem; border-radius: 7px; color: var(--muted); font-size: 0.82rem; font-weight: 500; text-decoration: none; transition: color var(--duration-fast) ease, background var(--duration-fast) ease; }
@@ -224,7 +242,8 @@ $effect(() => {
   @media (max-width: 52rem) {
     .shell { grid-template-columns: 1fr; }
     .sidebar { position: fixed; inset: 0 auto 0 0; width: min(17rem, calc(100vw - 3rem)); height: 100vh; transform: translateX(-102%); transition: transform 220ms var(--ease-out); box-shadow: 20px 0 60px rgb(0 0 0 / 0.45); }
-    .sidebar.open { transform: none; }
+    .sidebar { visibility:hidden; height:100dvh }
+    .sidebar.open { transform: none; visibility:visible }
     .sidebar-close { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
     .nav-toggle { display: grid; }
     .scrim { position: fixed; inset: 0; z-index: 19; display: block; padding: 0; border: 0; background: rgb(0 0 0 / 0.58); }

@@ -60,6 +60,21 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 p { margin: 0; }
 
 .num { font-variant-numeric: tabular-nums; }
+.insights { display:grid; grid-template-columns:minmax(0,1fr); gap:1.2rem; font-variant-numeric:tabular-nums }
+.insights .columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
+.insights .intro p { margin-top:.55rem }
+.insights :is(p,small) { color:var(--muted); font-size:.86rem; line-height:1.5 }
+.insights a { text-decoration:none; transition:background var(--duration-fast),transform var(--duration-fast) }
+.insights a:hover { color:var(--member) }
+.insights .line { display:flex; align-items:center; justify-content:space-between; gap:.65rem; padding:.68rem 0; border-top:1px solid var(--line); font-size:.9rem; overflow-wrap:anywhere }
+.insights .line small { margin-left:auto }
+.insights :is(select,button) { background:var(--panel-2); color:var(--fg); border:1px solid var(--line); border-radius:7px; font:inherit; font-size:.9rem; padding:.55rem .7rem; cursor:pointer; max-width:100% }
+.insights :is(select, button):hover { border-color:var(--member) }
+.insights .up { color:var(--good) }
+.insights .down { color:var(--bad) }
+@media (max-width:68rem) {
+  .insights .columns { grid-template-columns:minmax(0,1fr) }
+}
 .label {
   font-size: 0.72rem;
   font-weight: 600;

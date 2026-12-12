@@ -59,11 +59,11 @@
   <div class="page">
     <header class="intro">
       <h1>Players</h1>
-      <p>Group profiles and recent match records.</p>
+      <p>Group profiles, hero mastery and personal records.</p>
     </header>
 
     {#if players.length}
-      <p class="sub count">{players.length} {players.length === 1 ? 'player' : 'players'} in recent matches</p>
+      <p class="sub count">{players.length} tracked {players.length === 1 ? 'player' : 'players'} · <a href="/compare">Compare</a> · <a href="/duos">Duo rankings</a></p>
       <ul class="player-list">
         {#each players as player (player.name)}
           <li>

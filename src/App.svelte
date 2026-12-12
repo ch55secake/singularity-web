@@ -4,6 +4,7 @@ import { navigate, route } from './lib/router.svelte'
 import MatchList from './pages/MatchList.svelte'
 import Dashboard from './pages/Dashboard.svelte'
 import LivePage from './pages/LivePage.svelte'
+import ComparePage from './pages/ComparePage.svelte'
 import { listMatches } from './lib/api'
 import type { MatchSummary } from './lib/types'
 import MatchPage from './pages/MatchPage.svelte'
@@ -35,6 +36,8 @@ const sections = [
   { label: 'Sessions', detail: 'Review grouped play sessions', href: '/sessions', icon: 'sessions' as const },
   { label: 'Lanes', detail: 'Compare tracked-player lane duos', href: '/lanes', icon: 'lanes' as const },
   { label: 'Players', detail: 'Open the player directory', href: '/players', icon: 'players' as const },
+  { label: 'Compare', detail: 'Side-by-side performance', href: '/compare', icon: 'lanes' as const },
+  { label: 'Duos', detail: 'Hero combinations and synergy', href: '/duos', icon: 'players' as const },
 ]
 const commands = $derived([
   ...sections,
@@ -142,6 +145,8 @@ $effect(() => {
             <Dashboard />
           {:else if path === '/live'}
             <LivePage />
+          {:else if path === '/compare' || path === '/duos'}
+            <ComparePage duos={path==='/duos'}/>
           {:else if path === '/matches'}
             <MatchList />
           {:else if sessionsPage}

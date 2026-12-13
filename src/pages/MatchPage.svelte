@@ -5,6 +5,7 @@
   import { TEAMS, fmt, mmss, when } from '../lib/format'
   import { route, setHash } from '../lib/router.svelte'
   import Scoreboard from '../components/Scoreboard.svelte'
+  import Highlights from '../components/Highlights.svelte'
   import SoulsAdvantage from '../components/SoulsAdvantage.svelte'
   import AimTable from '../components/AimTable.svelte'
   import DamageBreakdown from '../components/DamageBreakdown.svelte'
@@ -289,6 +290,7 @@
       {#key tab}
         <div class="tab-content">
           {#if tab === 'overview'}
+            <Highlights {match} {jump} bind:focus/>
             <Scoreboard {match} bind:focus />
             <SoulsAdvantage {match} {jump} />
             <ReplayInsights {match} bind:focus {jump}/>

@@ -1,4 +1,4 @@
-export const sections=['Weekly record','Latest match','Recent form','Weekly MVP','Previous games']
+export const sections=['Latest match','Weekly record','Recent form','Previous games','Weekly MVP']
 function read(key:string):string[] {
   try {
     const data=JSON.parse(localStorage.getItem(`singularity:${key}`)??'[]')

@@ -69,7 +69,6 @@ const filteredCommands = $derived.by(() => {
   }))]
 })
 const path = $derived(route.path.replace(/\/$/, '') || '/')
-const currentSection = $derived(sections.find(item => item.href === path)?.label ?? (matchUuid ? 'Match details' : playerName ?? 'Singularity'))
 
 async function openCommand() {
   navOpen = false
@@ -136,15 +135,16 @@ $effect(() => {
   <aside class="sidebar" class:open={navOpen}>
     <div class="sidebar-head">
       <a class="brand" href="/">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9" fill="none" stroke="var(--amber)" stroke-width="3"/><circle cx="16" cy="16" r="3.5" fill="var(--sapphire)"/></svg>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(-35 18 18)"><circle cx="18" cy="18" r="11" stroke="var(--member)" stroke-width="4" fill="none"/><ellipse cx="18" cy="18" rx="17" ry="5" stroke="#e0daff" stroke-width="2" fill="none"/></g></svg>
         <span><strong>Singularity</strong></span>
       </a>
       <button class="sidebar-close" type="button" aria-label="Close navigation" onclick={() => (navOpen = false)}><Icon name="close" size={18} /></button>
     </div>
 
     <nav class="side-nav" aria-label="Primary navigation">
-      <span class="nav-label">Workspace</span>
+      <span class="nav-label">Play</span>
       {#each sections as item (item.href)}
+        {#if item.href==='/lanes'}<span class="nav-label context-label">Analysis</span>{/if}
         <a href={item.href} aria-current={path === item.href ? 'page' : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></a>
       {/each}
       {#if playerName}
@@ -155,7 +155,7 @@ $effect(() => {
 
     <div class="sidebar-foot">
       <button class="command-trigger" type="button" onclick={openCommand}><Icon name="search" size={16} /><span>Quick search</span><kbd>{shortcut}</kbd></button>
-      <span class="version">Singularity web</span>
+      <button class="me" onclick={choose} aria-label="Choose my player"><Icon name="players" size={18}/><span>{prefs.player||'My player'}</span><Icon name="chevron-right" size={15}/></button>
     </div>
   </aside>
 
@@ -164,9 +164,9 @@ $effect(() => {
   <div class="workspace">
     <header class="topbar">
       <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded={navOpen} onclick={() => (navOpen = true)}><Icon name="menu" size={19} /></button>
-      <span class="context">{currentSection}</span>
-      <button class="me" onclick={choose} aria-label="Choose my player">{prefs.player||'My player'}</button>
-      <button class="top-search" type="button" aria-label="Quick search" onclick={openCommand}><Icon name="search" size={15} /><span>Search</span><kbd>{shortcut}</kbd></button>
+      <a class="context" href="/">Singularity</a>
+      <button class="top-search" type="button" aria-label="Quick search" onclick={openCommand}><Icon name="search" size={18}/></button>
+      <button class="me" onclick={choose} aria-label="Choose my player"><Icon name="players" size={16}/><span>{prefs.player||'My player'}</span></button>
     </header>
     {#if choosing}
       <dialog use:showPlayer onclose={()=>choosing=false} aria-label="My player">
@@ -258,43 +258,43 @@ $effect(() => {
 <ToastRegion />
 
 <style>
-  .me {max-width:7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--member);font-size:.8rem;padding:.45rem}
+  .me {display:flex;align-items:center;gap:.6rem;background:#201e30;border:1px solid #383354;border-radius:.65rem;color:#d2caff;font-size:.88rem;font-weight:600;padding:.75rem;cursor:pointer;min-width:0}
+  .me:hover {background:#302c47}
+  .me span {flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   dialog:not(.command-backdrop) {background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:1rem;padding:1.25rem;width:min(26rem,95vw)}
   dialog::backdrop {background:#000a}
   .choice {display:flex;gap:.5rem;margin-top:.6rem}
   .choice button:first-child {flex:1;text-align:left}
   .choice button[aria-pressed=true] {color:var(--member);border-color:currentColor}
-  @media(max-width:34rem){.context {display:none} dialog:not(.command-backdrop) {margin:auto auto 0;max-height:80dvh;width:100%;border-radius:1rem 1rem 0 0}}
+  @media(max-width:34rem){dialog:not(.command-backdrop) {margin:auto auto 0;max-height:80dvh;width:100%;border-radius:1rem 1rem 0 0}}
   .shell { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); min-height: 100vh; }
   .sidebar { position: sticky; top: 0; z-index: 20; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 0.85rem; border-right: 1px solid var(--line); background: color-mix(in srgb, #0a0b0d 94%, transparent); backdrop-filter: blur(20px); }
-  .sidebar::after { content: ''; position: absolute; inset: 12% -1px 12% auto; width: 1px; background: linear-gradient(transparent, color-mix(in srgb, var(--amber) 55%, transparent), color-mix(in srgb, var(--sapphire) 55%, transparent), transparent); opacity: 0.7; }
   .sidebar-head { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 0.25rem 0.25rem 1.2rem; }
   .brand { display: inline-flex; align-items: center; gap: 0.65rem; min-width: 0; text-decoration: none; }
-  .brand svg { width: 2rem; height: 2rem; flex: none; padding: 0.2rem; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(135deg, color-mix(in srgb, var(--amber) 11%, var(--panel-2)), color-mix(in srgb, var(--sapphire) 13%, var(--panel-2))); }
+  .brand svg {width:2.2rem;height:2.2rem}
   .brand > span { display: grid; min-width: 0; line-height: 1.2; }
-  .brand strong { font-size: 0.9rem; letter-spacing: -0.025em; }
+  .brand strong { font-size: 1.18rem; letter-spacing: -0.045em; }
   .sidebar-close { display: none; }
   .side-nav { display: grid; align-content: start; gap: 0.2rem; overflow-y:auto; padding:3px; }
   .nav-label { padding: 0.65rem 0.65rem 0.3rem; color: var(--faint); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
   .context-label { margin-top: 0.65rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-  .side-nav a { position: relative; display: flex; align-items: center; gap: 0.65rem; min-width: 0; padding: 0.58rem 0.65rem; border-radius: 7px; color: var(--muted); font-size: 0.82rem; font-weight: 500; text-decoration: none; transition: color var(--duration-fast) ease, background var(--duration-fast) ease; }
+  .side-nav a {display:flex;align-items:center;gap:.85rem;min-width:0;padding:.76rem .85rem;border-radius:8px;color:var(--muted);font-size:.92rem;font-weight:500;text-decoration:none;transition:color var(--duration-fast) ease,background var(--duration-fast) ease}
   .side-nav a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-nav a:hover { color: var(--fg); background: rgb(255 255 255 / 0.035); }
-  .side-nav a[aria-current='page'] { color: var(--fg); background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 7%, transparent), color-mix(in srgb, var(--sapphire) 9%, transparent)); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.035) inset; }
-  .side-nav a[aria-current='page']::before { content: ''; position: absolute; top: 0.45rem; bottom: 0.45rem; left: -0.2rem; width: 2px; border-radius: 2px; background: linear-gradient(var(--amber), var(--sapphire)); }
+  .side-nav a[aria-current='page'] { color:#d2caff;background:#211f31;font-weight:650 }
   .sidebar-foot { display: grid; gap: 0.7rem; }
   .command-trigger, .top-search { display: flex; align-items: center; gap: 0.55rem; border: 1px solid var(--line); border-radius: 7px; background: #0c0d0f; color: var(--muted); cursor: pointer; }
   .command-trigger { width: 100%; padding: 0.55rem 0.6rem; font-size: 0.76rem; }
   .command-trigger span { flex: 1; text-align: left; }
   kbd { padding: 0.08rem 0.32rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); color: var(--faint); font-family: var(--body); font-size: 0.62rem; }
-  .version { padding: 0 0.25rem; color: var(--faint); font-size: 0.62rem; }
   .workspace { min-width: 0; }
   .topbar { position: sticky; top: 0; z-index: 9; height: 3.35rem; display: flex; align-items: center; gap: 0.7rem; padding: 0 1rem; border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(18px); }
   .nav-toggle { display: none; width: 2rem; height: 2rem; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
-  .context { color: var(--muted); font-size: 0.76rem; font-weight: 600; }
+  .context {color:var(--fg);font-size:1.05rem;font-weight:700;text-decoration:none;letter-spacing:-.04em}
+  .topbar .me {max-width:7.5rem;padding:.45rem;font-size:.78rem}
+  @media(min-width:52.01rem){.topbar{display:none}}
   .top-search { margin-left: auto; padding: 0.35rem 0.45rem; font-size: 0.72rem; }
-  .top-search span { color: var(--faint); }
-  main { max-width: 76rem; margin: 0 auto; padding: 2.25rem 20px 4rem; }
+  main { max-width: 82rem; margin: 0 auto; padding: 2.25rem clamp(1rem,3vw,3.25rem) 4rem; }
   .route { animation: route-in var(--duration-page) var(--ease-out); }
   .scrim { display: none; }
   .command-backdrop[open] { position: fixed; inset: 0; margin:0; border:0; width:100%; height:100dvh; max-width:none; max-height:none; display: grid; grid-template-columns:minmax(0,1fr); place-items: start center; padding: min(12dvh, 9rem) 1rem 1rem; background:transparent; }
@@ -322,6 +322,7 @@ $effect(() => {
   @keyframes backdrop-in { from { opacity: 0; } }
   .dock {display:none}
   @media (max-width: 52rem) {
+    .sidebar-foot {display:none}
     .dock {position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);background:#0e1015f7;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
     .dock :is(a,button) {display:grid;place-items:center;gap:.24rem;border:0;padding:.65rem 0;background:none;color:var(--muted);text-decoration:none;font-size:.72rem}
     .dock [aria-current] {color:var(--member);box-shadow:inset 0 2px currentColor;background:#aaa0f80d}
@@ -336,7 +337,7 @@ $effect(() => {
     main { padding-top: 1.5rem;padding-bottom:calc(6rem + env(safe-area-inset-bottom)) }
   }
   @media (max-width: 34rem) {
-    .top-search kbd, .command-menu footer { display:none }
+    .command-menu footer { display:none }
     .command-backdrop[open] {padding:.6rem}
     .command-input {gap:.4rem;padding:.5rem}
     .command-input input {font-size:1rem}

@@ -3,7 +3,6 @@
   import type { MatchSummary } from '../lib/types'
   import { ago, mmss } from '../lib/format'
   import HeroIcon from '../components/HeroIcon.svelte'
-  import HeroArt from '../components/HeroArt.svelte'
   import WinRing from '../components/WinRing.svelte'
   import Identity from '../components/Identity.svelte'
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
@@ -33,6 +32,7 @@
   async function loadGroup() {
     const matches = (await listMatches()).filter(m => friends(m).length)
     const settled = matches.filter(m => result(m) !== 'Split')
+    previous=!inWeek(settled,false).length && inWeek(settled,true).length>0
     const same = settled.findIndex(m => result(m) !== result(settled[0]))
     return { matches, settled, streak: same < 0 ? settled.length : same }
   }
@@ -57,7 +57,7 @@
   <div class="heading">
   <header class="intro"><h1>Overview</h1></header>
   <details class="custom">
-    <summary>Customise overview</summary>
+    <summary aria-label="Customise overview"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Customise</summary>
     {#each prefs.order as title,i (title)}
       <div class="line">
         <label><input type="checkbox" checked={!prefs.hidden.includes(title)}
@@ -90,12 +90,15 @@
             <select aria-label="Week" bind:value={previous}><option value={false}>This week</option><option value={true}>Last week</option></select>
           </div>
           <div class="week">
-            <WinRing rate={games.length ? wins/games.length : null}/>
-            <div>
-              <div class="record"><span class="up">{wins}W</span> <span class="down">{games.length-wins}L</span></div>
-              <p>{games.length ? `${games.length} games · ${Math.floor(minutes/60)}h ${minutes%60}m` : 'No results yet'}</p>
-            </div>
+            {#if games.length}
+              <WinRing rate={wins/games.length}/>
+              <div class="record">
+                <div><i class="up"></i>Wins <b>{wins}</b></div>
+                <div><i class="down"></i>Losses <b>{games.length-wins}</b></div>
+              </div>
+            {:else}<p>No group results {previous?'last':'this'} week.</p>{/if}
           </div>
+          <div class="time"><span>{games.length} games</span><span>{Math.floor(minutes/60)}h {minutes%60}m played</span></div>
           <details class="notes">
             <summary>Weekly scoring</summary>
             <p>Weeks reset Sunday at 20:00 UTC. Split teams don’t count. MVP goes to the highest total impact.</p>
@@ -103,10 +106,11 @@
         </section>
       {/snippet}
       {#snippet last()}
-        <article class="panel latest illustrated">
-          <HeroArt src={(friends(latest).find(p=>p.member?.name===prefs.player)??friends(latest)[0]).hero.card}/>
+        {@const star=friends(latest).find(p=>p.member?.name===prefs.player)??friends(latest)[0]}
+        <article class="panel latest" class:victory={personal(latest)==='Win'}>
+          {#if star.hero.card}<img class="art" src={star.hero.card} alt="" onerror={e=>e.currentTarget.setAttribute('hidden','')}/>{/if}
           <span class="label">{prefs.player?`${prefs.player} · `:''}Latest match · {ago(latest.start_time)}</span>
-          <h2><span class:up={personal(latest)==='Win'} class:down={personal(latest)==='Loss'}>{personal(latest)}</span> <small>{mmss(latest.duration_s)}</small></h2>
+          <h2>{personal(latest)==='Win'?'Victory':personal(latest)==='Loss'?'Defeat':'Split'} <small>{latest.mode} · {mmss(latest.duration_s)}</small></h2>
           {#each friends(latest) as p (p.slot)}
             <div class="line"><HeroIcon hero={p.hero} team={p.team} size={30}/><strong>{p.member?.name}</strong><span>{p.kills} / {p.deaths} / {p.assists}</span></div>
           {/each}
@@ -114,13 +118,13 @@
         </article>
       {/snippet}
       {#snippet form()}
-      <section class="panel">
+      <section class="panel strip">
         <div class="panel-head">
           <h2>Recent form</h2>
           {#if group.streak>1}
             {@const winning = result(group.settled[0])==='Win'}
             <strong class:up={winning} class:down={!winning}>{group.streak} {winning?'wins':'losses'} in a row</strong>
-          {:else}<small>Latest →</small>{/if}
+          {:else}<small>Last {Math.min(15,group.settled.length)}</small>{/if}
         </div>
         <div class="form" aria-label="Recent games, oldest to newest">
           {#each group.settled.slice(0, 15).reverse() as game (game.uuid)}
@@ -131,7 +135,12 @@
       {/snippet}
       {#snippet mvp()}
         <section class="panel">
-          <div class="panel-head"><h2>Weekly MVP</h2><span class="label">Total impact</span></div>
+          <div class="panel-head">
+            <h2>Weekly MVP</h2>
+            {#if prefs.hidden.includes('Weekly record')}
+              <select aria-label="Week" bind:value={previous}><option value={false}>This week</option><option value={true}>Last week</option></select>
+            {:else}<small>{previous?'Last week':'This week'} · Impact</small>{/if}
+          </div>
           {#await ranking(games)}
             <p>Adding up impact…</p>
           {:then leaders}
@@ -143,7 +152,7 @@
                 <span class="impact" aria-hidden="true"><i class:negative={row.impact<0} style:width={`${Math.abs(row.impact)/scale*50}%`}></i></span>
                 <b class:up={row.impact>0} class:down={row.impact<0}>{row.impact > 0 ? '+' : ''}{row.impact.toFixed(1)}</b>
               </a>
-            {:else}<p>No scored games this week.</p>{/each}
+            {:else}<p>No impact scores for this period.</p>{/each}
           {:catch}<p>Impact scores are unavailable right now.</p>{/await}
         </section>
       {/snippet}
@@ -151,17 +160,19 @@
         <section class="panel">
           <div class="panel-head"><h2>{prefs.player?`${prefs.player} · `:''}Previous games</h2><a href="/matches">Full history →</a></div>
           {#each recent.slice(1,6) as game (game.uuid)}
-            <a class="line" href="/m/{game.uuid}">
+            <a class="line past" href="/m/{game.uuid}">
               <strong class:up={personal(game)==='Win'} class:down={personal(game)==='Loss'}>{personal(game)}</strong>
               <span class="portraits">{#each friends(game) as p (p.slot)}<HeroIcon hero={p.hero} size={26}/>{/each}</span>
-              <small>{ago(game.start_time)}</small><span>{mmss(game.duration_s)}</span>
+              <span class="squad">{friends(game).map(p=>p.member?.name).join(', ')}</span>
+              <small>{ago(game.start_time)}</small><span>{mmss(game.duration_s)}</span><Icon name="chevron-right" size={15}/>
             </a>
           {/each}
         </section>
       {/snippet}
+      {@const widgets=new Map([['Latest match',last],['Weekly record',weekly],['Recent form',form],['Previous games',history],['Weekly MVP',mvp]])}
       <div class="columns widgets">
         {#each prefs.order.filter(s=>!prefs.hidden.includes(s)) as title (title)}
-          {@render [weekly,last,form,mvp,history][sections.indexOf(title)]()}
+          {@render widgets.get(title)?.()}
         {/each}
       </div>
     {:else}<StatePanel title="No group games yet" message="Tracked games will appear here once processed." />{/if}
@@ -173,14 +184,31 @@
   .heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
   .custom {color:var(--muted);font-size:.85rem}
   .custom[open] {flex:1 0 100%}
-  .custom summary {cursor:pointer;padding:.7rem 0}
+  .custom summary {cursor:pointer;padding:.55rem .8rem;display:flex;align-items:center;gap:.5rem;border-radius:.6rem;background:var(--panel-2);color:#d9dae3;width:fit-content}
+  .custom summary::-webkit-details-marker {display:none}
   .custom label {flex:1}
   .custom button {min-width:2.6rem;min-height:2.6rem}
-  .widgets > section:has(.form),.widgets > :only-child {grid-column:1/-1}
-  .record {font-size:clamp(1.9rem,4vw,3.3rem);letter-spacing:-.055em;font-weight:700}
-  .week {display:flex;gap:clamp(.9rem,3vw,2rem);align-items:center;flex:1;padding:.2rem 0 1rem;--ring-size:clamp(5.4rem,12vw,8.5rem)}
-  .summary {display:flex;flex-direction:column;background:linear-gradient(125deg,#102522,#0c0d0f 74%)}
-  .rank small {display:block}
+  .insights .widgets {grid-template-columns:minmax(0,1.48fr) minmax(21rem,1fr);gap:1.25rem}
+  .widgets > .strip,.widgets > :only-child {grid-column:1/-1}
+  .widgets > .panel {padding:clamp(1.1rem,2vw,1.8rem);border-radius:1.15rem}
+  .widgets .panel-head {align-items:center;margin-bottom:.85rem;gap:.6rem}
+  .panel-head a {color:var(--member);font-size:.84rem}
+  .record {flex:1;display:grid;gap:.6rem;font-size:.95rem;color:var(--muted)}
+  .record div,.time {display:flex;align-items:center;gap:.55rem}
+  .record i {width:.55rem;height:.55rem;background:currentColor;border-radius:50%}
+  .record b {margin-left:auto;color:var(--fg);font-size:1.45rem}
+  .time {justify-content:space-between;padding-top:1rem;border-top:1px solid var(--line);font-size:.88rem;color:#d5d5df}
+  .week {display:flex;gap:clamp(1rem,2.2vw,2.5rem);align-items:center;flex:1;padding:0 0 1rem;--ring-size:clamp(6rem,9.5vw,9rem)}
+  .summary {display:flex;flex-direction:column}
+  .summary select {font-size:.82rem}
+  .summary .notes {margin-top:.4rem}
+  .past strong {width:3rem}
+  .squad {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c1c3d1;flex:1}
+  .past small {white-space:nowrap}
+  .past {container-type:inline-size}
+  @container(max-width:28rem){.squad {display:none}}
+  .past:hover,.rank:hover {background:#ffffff06}
+  .rank small {display:block;margin-left:2.25rem}
   .rank b {width:3rem;text-align:right}
   .rank span:has(small) {min-width:24%}
   .impact {flex:1;height:.55rem;position:relative;border-radius:1rem;background:var(--panel-2)}
@@ -188,18 +216,39 @@
   .impact i {position:absolute;left:50%;height:100%;background:var(--good);border-radius:1rem}
   .impact .negative {left:auto;right:50%;background:var(--bad)}
   .leader {color:var(--amber)}
-  .form {display:flex;gap:clamp(2px,.5vw,9px)}
+  .widgets .strip {display:flex;gap:2rem;align-items:center;padding-block:1.05rem}
+  .strip .panel-head {display:grid;gap:.12rem;margin:0}
+  .form {display:flex;gap:clamp(2px,.5vw,9px);flex:1}
   .form a {flex:1;display:grid;place-items:center;background:color-mix(in srgb,currentColor 13%,transparent);border-bottom:2px solid;border-radius:5px;padding:.5rem 0;font-size:clamp(.72rem,2vw,.95rem);font-weight:700}
   .form a:hover {transform:translateY(-3px)}
-  .latest {display:flex;flex-direction:column;align-items:start}
-  .latest h2 {font-size:2rem;margin:.4rem 0}
-  .latest h2 small {font-weight:500}
+  .latest {display:flex;flex-direction:column;align-items:start;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 84% 40%,#674f88,transparent 63%),linear-gradient(125deg,#191a2b,#302839)}
+  .latest.victory {background:radial-gradient(ellipse at 84% 40%,#39736d,transparent 63%),linear-gradient(125deg,#161f2c,#1d3138)}
+  .art {position:absolute;right:-3%;top:0;width:60%;height:100%;object-fit:cover;object-position:50% 28%;mask-image:linear-gradient(90deg,transparent,#000 42%);z-index:-2}
+  .latest::before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#151621 0%,#151621b0 40%,transparent 78%),linear-gradient(0deg,#14141d99,transparent 35%)}
+  .latest .label {color:#d2d0e4;font-size:.73rem;letter-spacing:.11em}
+  .latest h2 {display:flex;align-items:center;flex-wrap:wrap;font-size:clamp(2.2rem,3.7vw,3.6rem);line-height:1;letter-spacing:-.055em;font-weight:800;margin:.7rem 0 1.05rem;gap:.9rem}
+  .latest h2 small {font-size:.9rem;font-weight:550;color:#d6d5df;letter-spacing:0}
   .latest .line {justify-content:start;border:0;gap:.6rem;padding:.22rem 0}
   .latest .line strong {min-width:5rem}
-  .action {display:inline-flex;gap:.7rem;align-items:center;margin-top:auto;padding-top:1rem;color:var(--member);font-weight:600}
+  .latest .line:last-of-type {margin-bottom:1.2rem}
+  .latest .action {display:inline-flex;gap:1rem;align-items:center;margin-top:auto;padding:.7rem 1rem;background:#dbd6ff;color:#1c1930;font-weight:700;border-radius:.65rem;text-shadow:none}
+  .latest .action:hover {color:#171428;background:white}
   .portraits {display:flex;flex-wrap:wrap;gap:.22rem}
+  @media (max-width:67rem) {
+    .insights .widgets {grid-template-columns:minmax(0,1fr)}
+    .week {max-width:26rem;width:100%;align-self:center}
+    .widgets .strip {display:block}
+    .strip .panel-head {display:flex;margin-bottom:.7rem}
+  }
   @media (max-width:30rem) {
-    .latest {--art-width:42%;text-shadow:0 1px 4px #000}
+    .latest h2 {display:grid;gap:.35rem}
+    .latest::before {background:linear-gradient(90deg,#151621 0%,#151621b0 49%,transparent 95%)}
+    .art {width:64%;right:-10%}
+    .latest .line {font-size:.82rem}
+    .latest .line strong {min-width:3.8rem}
+    .widgets .past {gap:.4rem}
+    .past small {font-size:.74rem}
+    .latest {text-shadow:0 1px 4px #000}
     .rank {gap:.4rem}
     .week p {font-size:.8rem}
   }

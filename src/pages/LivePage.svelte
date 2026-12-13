@@ -2,7 +2,11 @@
   import { onMount } from 'svelte'
   import { getTracking, listMatches } from '../lib/api'
   import { ago, TEAMS, when } from '../lib/format'
-  import type { Tracking } from '../lib/types'
+  import type { Tracking, Hero } from '../lib/types'
+  import HeroIcon from '../components/HeroIcon.svelte'
+  import StatePanel from '../components/StatePanel.svelte'
+  const ranks=['','Initiate','Seeker','Acolyte','Sentinel','Mystic','Ritualist','Emissary','Oracle','Phantom','Ascendant','Eternus']
+  let heroes=$state.raw(new Map<string,Hero>())
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
 
   const labels = { live: 'In game', waiting: 'Waiting for replay', processing: 'Processing', unconfirmed: 'End unconfirmed' }
@@ -17,6 +21,7 @@
       const data = await getTracking()
       const games = data.games.length ? await listMatches() : []
       completed = new Map(games.map(m => [m.match_id, m.uuid]))
+      heroes=new Map(games.flatMap(m=>m.players.map(p=>[p.hero.name,p.hero] as const)))
       snapshot = data
       failed = false
     } catch { failed = true }
@@ -47,7 +52,7 @@
       {/each}
     </section>
     {#if !snapshot.games.some(g => g.phase === 'live' && !completed.has(g.id))}
-      <section class="panel"><h2>No live matches</h2><p>Team scouting appears here when a tracked lobby is found.</p></section>
+      <StatePanel title="No live matches" message="Team scouting appears here when a tracked lobby is found." actionLabel="Browse matches" actionHref="/matches"/>
     {/if}
     {#each [...snapshot.games].sort((a,b) => b.start-a.start) as game (game.id)}
       {@const uuid = completed.get(game.id)}
@@ -62,12 +67,19 @@
           {#if game.scout?.length}
             <div class="columns">
               {#each [0,1] as const as team (team)}
-                <div>
+                <div class="team-{team}">
                   <h3>{TEAMS[team].name}</h3>
                   <div class="line"><span>Hero / Rank</span><span>On hero</span><span>Recent</span></div>
                   {#each game.scout.filter(card => card.team === team) as card, i (i)}
+                    {@const hero=heroes.get(card.hero)}
+                    {@const tier=ranks.indexOf(card.rank.split(' ')[0])}
                     <div class="line">
-                      <div><strong class:up={card.friend}>{card.hero}{card.stack ? ` · ${card.stack}` : ''}</strong><p>{card.rank}</p></div>
+                      <div class="hero">
+                        {#if hero}<HeroIcon {hero} {team}/>{/if}
+                        <div><strong class:up={card.friend}>{card.hero}{card.stack ? ` · ${card.stack}` : ''}</strong>
+                          <p>{#if tier>0}<img width="24" height="24" alt="" src="https://assets-bucket.deadlock-api.com/assets-api-res/images/ranks/rank{String(tier).padStart(2,'0')}_lg.webp" onerror={e=>e.currentTarget.setAttribute('hidden','')}/>{/if}{card.rank}</p>
+                        </div>
+                      </div>
                       <span>{record(card.hero_games)}</span><span>{record(card.recent)}</span>
                     </div>
                   {/each}
@@ -84,7 +96,10 @@
 <style>
   .health {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:1rem}
   .health strong {display:block;margin-top:.35rem;font-size:1.35rem}
-  h3 {margin:1rem 0 .5rem}
-  .line {display:grid;grid-template-columns:1.4fr 1fr 1fr}
+  h3 {margin:1rem 0 .5rem;color:var(--team)}
+  .hero,.hero p {display:flex;gap:.3rem;align-items:center;overflow-wrap:anywhere}
+  .hero p {font-size:.75rem}
+  .line {display:grid;grid-template-columns:2fr 1fr 1fr;gap:.25rem;font-size:.85rem}
+  @media(max-width:25rem){.hero {flex-direction:column;align-items:start}}
   .line span {text-align:right}
 </style>

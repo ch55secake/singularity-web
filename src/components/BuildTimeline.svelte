@@ -1,5 +1,6 @@
 <script lang="ts">
   import { uniqueItemPurchases } from '../lib/build'
+  import ItemTip from './ItemTip.svelte'
   import { mmss } from '../lib/format'
   import type { BuildEntry, MatchDetail } from '../lib/types'
 
@@ -28,15 +29,16 @@
     {:else}
       <ol class="items">
         {#each items as it, i (i)}
-          <li class:sold={it.sold_t !== null} class="tier-{it.tier ?? 0}"
-            title="{it.name}{it.tier ? ` · tier ${it.tier}` : ''} · bought {mmss(it.t)}{it.sold_t ? ` · sold ${mmss(it.sold_t)}` : ''}">
+          <li class:sold={it.sold_t !== null} class="tier-{it.tier ?? 0}">
+            <ItemTip id={it.id} name={it.name} context="Bought {mmss(it.t)}{it.sold_t ? ` · Sold ${mmss(it.sold_t)}` : ''}">
             <span class="img">{#if it.icon}<img src={it.icon} alt="" loading="lazy" />{:else}{it.name.slice(0, 2)}{/if}</span>
             <span class="t num">{mmss(it.t)}</span>
             <span class="n">{it.name}</span>
+            </ItemTip>
           </li>
         {/each}
       </ol>
-      <p class="sub">Faded items were sold later. Hover for times.</p>
+      <p class="sub">Faded items were sold. Tap for stats.</p>
     {/if}
   </div>
 
@@ -71,7 +73,8 @@
   .tier-1 { --tier: #6b7280; } .tier-2 { --tier: #4aa36c; } .tier-3 { --tier: #4b93f2; } .tier-4 { --tier: #a98bf0; }
   .t { color: var(--muted); }
   .n { line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-  li.sold { opacity: 0.4; }
+  li {flex-direction:column}
+  li.sold { opacity: 0.6; }
   table { border-collapse: separate; border-spacing: 0; font-size: 0.88rem; min-width: 32rem; width: 100%; }
   th, td { padding: 0.4rem 0.6rem; text-align: center; white-space: nowrap; border-top: 1px solid var(--line); }
   th { position: sticky; top: 0; z-index: 3; background: var(--panel); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-top: 0; }

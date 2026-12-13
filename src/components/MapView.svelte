@@ -96,6 +96,20 @@
   const liveMoments = $derived(keyMoments.filter(moment =>
     moment.t <= t && (feedFilter === 'all' || moment.kind === feedFilter)
   ).reverse())
+  const tracks = $derived((['kill','objective','purchase'] as const)
+    .filter(kind=>(feedFilter==='all'||feedFilter===kind) && !(laneOnly && kind==='objective'))
+    .map(kind=>({kind,events:keyMoments.filter(e=>e.kind===kind && e.t>=0 && e.t<=playbackEnd)})))
+  let preview = $state<KeyMoment>()
+  function nearest(events:KeyMoment[],e:MouseEvent) {
+    const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
+    const at=(e.clientX-rect.left)/rect.width*playbackEnd
+    return events.reduce((best,event)=>Math.abs(event.t-at)<Math.abs(best.t-at)?event:best)
+  }
+  function eventText(event:KeyMoment) {
+    if(event.kind==='purchase') return `${event.player.hero.name} · ${event.item.name}`
+    if(event.kind==='objective') return `${TEAMS[event.objective.team].short} · ${objectiveLabel(event.objective)}`
+    return `${event.killer?.hero.name ?? 'World'} → ${event.victim?.hero.name ?? 'World'}`
+  }
   const followedName = $derived(focusedPlayer?.member?.name ?? focusedPlayer?.hero.name ?? 'Player')
 
   const objectiveLabel = (objective: ObjectiveEvent) => ({
@@ -433,13 +447,48 @@
           <button class:active={laneOnly} aria-pressed={laneOnly} onclick={() => setLaneOnly(true)}>Lane view · 10m</button>
         </div>
         <button class="play" onclick={toggle} aria-label={playing ? 'Pause' : 'Play'}><Icon name={playing ? 'pause' : 'play'} size={16} /></button>
-        <input type="range" id="map-time" min="0" max={playbackEnd} step="1" bind:value={t} oninput={() => (playing = false)} aria-label="Match time" />
         <span class="time num">{mmss(t)} / {mmss(playbackEnd)}</span>
         <label class="speed">Speed
           <select id="map-speed" bind:value={speed}>
             {#each [4, 8, 16, 32, 64] as s (s)}<option value={s}>{s}×</option>{/each}
           </select>
         </label>
+      </div>
+      <div class="timeline">
+        <input type="range" id="map-time" min="0" max={playbackEnd} step="1" bind:value={t} oninput={() => (playing = false)} aria-label="Match time" />
+        <div class="tracks">
+          {#each tracks as track (track.kind)}
+            {#if track.events.length}
+              <button class="track {track.kind}" aria-label="Seek to {track.kind}, use arrow keys to step through events"
+                onpointermove={e=>preview=nearest(track.events,e)} onpointerleave={()=>preview=undefined}
+                onblur={()=>preview=undefined}
+                onkeydown={e=>{
+                  if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return
+                  e.preventDefault()
+                  const next=e.key==='ArrowLeft' ? track.events.findLast(m=>m.t<t) : track.events.find(m=>m.t>t)
+                  if(next){preview=next;jump(next.t)}
+                }}
+                onclick={e=>{
+                  preview=e.detail ? nearest(track.events,e) : track.events.find(m=>m.t>=t) ?? track.events[0]
+                  jump(preview.t)
+                }}>
+                {#each track.events as event (event.id)}
+                  <i style:left={`${event.t/Math.max(1,playbackEnd)*100}%`}></i>
+                {/each}
+              </button>
+            {/if}
+          {/each}
+          <span class="cursor" style:left={`${100*t/Math.max(1,playbackEnd)}%`}></span>
+        </div>
+        <div class="keyline">
+          {#if preview && tracks.some(track=>track.events.includes(preview!))}
+            {mmss(preview.t)} · {eventText(preview)}
+          {:else}
+            {#each tracks as track (track.kind)}
+              {#if track.events.length}<span class={track.kind}>{track.kind}s</span>{/if}
+            {/each}
+          {/if}
+        </div>
       </div>
       <div class="canvas-box" bind:this={box}>
         <canvas bind:this={canvas} style:width="{size}px" style:height="{size}px" aria-label={laneOnly ? `Zoomed lane view following ${followedName} at ${mmss(t)}` : `Map of player positions and replay-time jungle resources at ${mmss(t)}.`}></canvas>
@@ -547,7 +596,17 @@
   .play { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-size: 0.85rem; transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
   .play:hover { border-color: var(--faint); background: color-mix(in srgb, var(--panel-2) 92%, var(--sapphire)); transform: scale(1.04); }
   .play:active { transform: scale(0.98); }
-  input[type='range'] { flex: 1; min-width: 10rem; accent-color: var(--fg); }
+  .timeline {min-width:0}
+  input[type='range'] {width:100%;accent-color:var(--fg);margin:0;display:block}
+  .tracks {position:relative;margin:0 8px}
+  .track {position:relative;display:block;width:100%;padding:0;height:1.5rem;background:none;cursor:crosshair;border:0}
+  .track:hover {background:var(--panel-2)}
+  .track i,.cursor {position:absolute;top:24%;height:52%;width:3px;transform:translateX(-50%);background:currentColor;border-radius:3px}
+  .cursor {top:0;height:100%;width:1px;pointer-events:none}
+  .kill {color:var(--bad)}
+  .objective {color:var(--amber)}
+  .purchase {color:var(--member)}
+  .keyline {display:flex;gap:.75rem;font-size:.8rem;margin-top:.25rem;text-transform:capitalize}
   .time { color: var(--muted); font-size: 0.85rem; min-width: 6.5rem; }
   .speed { font-size: 0.85rem; color: var(--muted); display: inline-flex; gap: 0.4rem; align-items: center; }
   select { min-height: 2rem; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 0.25rem 0.45rem; transition: border-color var(--duration-fast) ease; }

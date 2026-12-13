@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ItemTip from './ItemTip.svelte'
   import HeroIcon from './HeroIcon.svelte'
   import { TEAMS, fmt, pct, ratio, mmss } from '../lib/format'
   import { getRecords } from '../lib/api'
@@ -111,8 +112,10 @@
                   <div class="items">
                     {#each items as item,i (i)}
                       <div>
+                        <ItemTip name={item.name} id={item.id}>
                         {#if item.icon}<img src={item.icon} alt="" width="32" height="32" loading="lazy"/>{/if}
                         <span>{item.name}<small>{mmss(item.t)}{item.sold_t ? ` · Sold ${mmss(item.sold_t)}` : ''}</small></span>
+                        </ItemTip>
                       </div>
                     {:else}<small>No items recorded.</small>{/each}
                   </div>

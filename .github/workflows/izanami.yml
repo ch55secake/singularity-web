@@ -1,0 +1,16 @@
+name: Izanami
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    uses: ch55secake/cheesecake-factory/.github/workflows/izanami.yml@main
+    with:
+      report: docs

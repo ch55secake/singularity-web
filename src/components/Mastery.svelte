@@ -7,6 +7,7 @@
   import ItemTip from './ItemTip.svelte'
   import HeroArt from './HeroArt.svelte'
   import Career from './Career.svelte'
+  import LoadingSkeleton from './LoadingSkeleton.svelte'
   import { fmt } from '../lib/format'
 
   let { player }: {player: PlayerAverage} = $props()
@@ -24,7 +25,7 @@
 </script>
 <div class="insights">
   {#await load}
-    <p>Loading hero history…</p>
+    <LoadingSkeleton variant="cards" label="Loading hero history"/>
   {:then [history, archive]}
     {@const selected = history.filter(g => g.hero === hero)}
     <Career games={history}/>

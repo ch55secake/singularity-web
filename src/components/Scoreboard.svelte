@@ -50,7 +50,7 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Scoreboard</h2>
-    <span class="hint">Bold · Match best</span>
+    <span class="hint"><strong>Bold</strong> · Match best</span>
   </div>
   <div class="scroll-x data-scroll" role="region" aria-label="Scoreboard statistics">
     <table class="num">
@@ -136,7 +136,7 @@
 
 <style>
   .hint { font-size: 0.82rem; color: var(--muted); }
-  .best-key { font-weight: 700; color: var(--fg); }
+  .hint strong {color:var(--fg)}
   table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; min-width: 52rem; }
   th, td { padding: 0.45rem 0.55rem; text-align: right; white-space: nowrap; }
   thead th { position: sticky; top: 0; z-index: 3; background: var(--panel); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -152,7 +152,7 @@
   td.best { color: var(--team); font-weight: 750; background:color-mix(in srgb,var(--team) 7%,transparent) }
   .loadout {display:grid;grid-template-columns:repeat(2,18px);gap:1px;margin-left:auto}
   .loadout img {width:18px;height:18px;border-radius:3px}
-  @media(max-width:90rem){.loadout {display:none}}
+  @media(max-width:80rem){.loadout {display:none}}
   td.positive { color: var(--good); }
   td.negative { color: var(--bad); }
   .who-btn { display: flex; width: 100%; align-items: center; gap: 0.45rem; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }

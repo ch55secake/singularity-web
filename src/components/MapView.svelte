@@ -435,6 +435,19 @@
   let collapsed=$state(false)
   let screen:HTMLElement
   let fullscreen=$state(false)
+  $effect(()=>{
+    if(!theatre) return
+    const outside:HTMLElement[]=[]
+    for(let node:HTMLElement|null=screen;node && node!==document.body;node=node.parentElement){
+      for(const sibling of node.parentElement?.children??[]){
+        if(sibling instanceof HTMLElement && sibling!==node && !sibling.inert){
+          sibling.inert=true
+          outside.push(sibling)
+        }
+      }
+    }
+    return ()=>outside.forEach(el=>el.inert=false)
+  })
   function leave(){
     if(document.fullscreenElement===screen) void document.exitFullscreen()
     theatre=false
@@ -456,7 +469,11 @@
       <button onclick={()=>theatre?leave():theatre=true}>{theatre?'Exit theatre':'Theatre'}</button>
       {#if document.fullscreenEnabled && !fullscreen}<button onclick={expand}>Fullscreen</button>{/if}
     </div>
-    <PlayerPicker players={match.players} bind:focus />
+    {#if theatre}
+      <details><summary>Follow · {followedName}</summary><PlayerPicker players={match.players} bind:focus/></details>
+    {:else}
+      <PlayerPicker players={match.players} bind:focus />
+    {/if}
   </div>
 
   <div class="layout">
@@ -604,12 +621,18 @@
 
 <style>
   .tools {display:flex;flex-wrap:wrap;gap:.4rem;font-size:.84rem}
+  .panel-head summary {padding:.45rem 0;cursor:pointer;color:var(--member)}
+  .panel-head details[open] {flex-basis:100%}
   .theatre {position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--panel);border-radius:0;overscroll-behavior:contain}
   :global(body:has(.theatre)) {overflow:hidden}
   .theatre .canvas-box {max-width:85dvh}
   .theatre .controls {position:sticky;top:0;z-index:5;background:var(--panel);padding:.45rem;box-shadow:0 6px 20px #0005}
   .collapsed .layout {grid-template-columns:minmax(0,1fr)}
   .collapsed .feed {display:none}
+  @media(max-width:65.99rem){
+    .theatre .canvas-box {grid-row:1;max-width:62dvh}
+    .theatre .controls {top:auto;bottom:0}
+  }
   @media(min-width:66rem){
     .theatre .stage {grid-template-columns:minmax(0,1fr) 16rem}
     .theatre .canvas-box {grid-column:1;grid-row:1/12}

@@ -54,6 +54,7 @@
 
 <svelte:head><title>Overview · Singularity</title></svelte:head>
 <div class="insights">
+  <div class="heading">
   <header class="intro"><h1>Overview</h1></header>
   <details class="custom">
     <summary>Customise overview</summary>
@@ -67,6 +68,7 @@
     {/each}
     <button onclick={()=>{prefs.order=[...sections];prefs.hidden=[];save()}}>Reset layout</button>
   </details>
+  </div>
   {#if prefs.pins.length}
     <nav class="pins" aria-label="Pinned players">
       {#each prefs.pins as name (name)}<a href="/p/{encodeURIComponent(name)}"><Identity {name}/></a>{/each}
@@ -168,8 +170,10 @@
 
 <style>
   .pins {display:flex;gap:1rem;flex-wrap:wrap}
-  .custom {color:var(--muted);font-size:.9rem}
-  .custom summary {cursor:pointer}
+  .heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+  .custom {color:var(--muted);font-size:.85rem}
+  .custom[open] {flex:1 0 100%}
+  .custom summary {cursor:pointer;padding:.7rem 0}
   .custom label {flex:1}
   .custom button {min-width:2.6rem;min-height:2.6rem}
   .widgets > section:has(.form),.widgets > :only-child {grid-column:1/-1}

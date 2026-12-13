@@ -326,7 +326,7 @@
             <MapView {match} {resourceReparseStatus} bind:focus bind:t={replayTime} />
           {:else if tab === 'lane'}
             {#if laneState === 'idle' || laneState === 'loading'}
-              <p class="lane-loading" aria-live="polite">Loading lane stats…</p>
+              <LoadingSkeleton variant="cards" label="Loading lane stats"/>
             {:else if laneState === 'error'}
               <StatePanel kind="error" title="Couldn’t load lane stats" message={laneError ?? 'Try again in a moment.'} actionLabel="Retry" onaction={loadLaneStats} />
             {:else if laneStats}
@@ -350,7 +350,7 @@
 {/if}
 
 <style>
-  .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--section-gap); }
   .sub { color: var(--muted); font-size: 0.85rem; }
   .match-crumb { min-height: 1.8rem; }
   .manual-link {display:grid;gap:.4rem;color:var(--muted)}
@@ -388,7 +388,6 @@
   .tabs button:focus-visible { outline-offset: -2px; }
   .tab-context { display: flex; align-items: center; gap: 0.55rem; min-height: 2.25rem; color: var(--fg); }
   .tab-context strong { font-size: 0.9rem; }
-  .lane-loading { padding: 1rem; color: var(--muted); }
   #match-tabpanel { min-width: 0; }
   #match-tabpanel:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 3px; border-radius: var(--radius); }
   .tab-content { display: grid; gap: 1rem; min-width: 0; animation: tab-in 220ms var(--ease-out); }

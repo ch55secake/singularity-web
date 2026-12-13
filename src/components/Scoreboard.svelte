@@ -182,7 +182,7 @@
   }
   @media (max-width:60rem) {
     .data-scroll {max-height:none;overflow:visible}
-    thead th {top:3.35rem}
+    thead th {top:0}
     [data-key=souls],[data-key=dmg] {display:none}
     .who {width:48%}
     [data-key=k],[data-key=d],[data-key=a] {width:10%}
@@ -192,6 +192,7 @@
     .team-row th {white-space:normal}
     .breakdown {padding:.5rem}
   }
+  @media(max-width:52rem){thead th {top:3.35rem}}
   @media(max-width:32rem) {
     section {padding:.75rem}
     .who-btn > span:first-child {display:none}

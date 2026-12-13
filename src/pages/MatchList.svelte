@@ -191,7 +191,7 @@
                   </span>
                 {/each}
               </span>
-              <Icon name="arrow-right" size={18}/>
+              <span class="open-match"><Icon name="chevron-right" size={18}/></span>
             </a>
             <details class="notes">
               <summary>Lineups · #{m.match_id}</summary>
@@ -289,13 +289,26 @@
   .clear:hover { border-color: color-mix(in srgb, var(--member) 55%, var(--line)); background: color-mix(in srgb, var(--member) 12%, transparent); transform: translateY(-1px); }
   .clear:active { transform: none; }
   .count { min-height: 2.35rem; display: inline-flex; align-items: center; margin-left: auto; }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-  li.panel {--outcome:var(--muted);padding:.8rem 1rem .3rem;border-left:3px solid var(--outcome)}
+  .list {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);background:var(--panel);border-radius:1rem;border:1px solid var(--line)}
+  li.panel {--outcome:var(--muted);padding:.85rem 1rem .4rem;box-shadow:none;border:0;background:transparent;border-radius:0}
+  li:first-child {border-radius:1rem 1rem 0 0}
+  li:last-child {border-radius:0 0 1rem 1rem}
+  li.panel + li.panel {border-top:1px solid var(--line)}
+  .open-match {display:flex;color:var(--muted)}
+  @media(min-width:70rem){
+    li.panel {position:relative;padding:1.15rem 1.3rem}
+    .row {margin-right:12rem;grid-template-columns:9rem minmax(0,1fr) auto}
+    .open-match {display:none}
+    .notes summary {position:absolute;right:1.3rem;top:1.25rem;font-size:.8rem}
+    .score span {min-width:3rem;justify-content:end}
+    .notes[open] {padding-top:1rem}
+  }
   li.win {--outcome:var(--good)}
   li.loss {--outcome:var(--bad)}
   li.split {--outcome:var(--amber)}
   li:has(.row:hover) {background:var(--panel-2)}
-  .row {display:grid;grid-template-columns:9rem minmax(0,1fr) auto auto;gap:.85rem;align-items:center;text-decoration:none}
+  .row {display:grid;gap:.85rem;align-items:center;text-decoration:none}
+  @media (max-width:69.99rem){.row {grid-template-columns:9rem minmax(0,1fr) auto auto}}
   .meta {display:grid;align-items:center;grid-template-columns:auto 1fr;gap:0 .65rem}
   .meta strong {font-size:1.15rem;text-transform:capitalize;color:var(--outcome)}
   .meta span {grid-column:1/-1;grid-row:2}

@@ -290,6 +290,7 @@
       </div>
     </header>
 
+    <div class="match-nav">
     <div class="tabs" role="tablist" aria-label="Match sections" tabindex="-1" onkeydown={onTabKeydown}
       ontouchstart={e=>swipe=e.touches.length===1?e.touches[0]:undefined} ontouchend={swipeTab}>
       {#each TABS as t (t.id)}
@@ -306,6 +307,7 @@
       {/if}
     </div>
 
+    </div>
     <div id="match-tabpanel" role="tabpanel" aria-labelledby="match-tab-{tab}" tabindex="0">
       {#key tab}
         <div class="tab-content">
@@ -364,14 +366,13 @@
   .star {position:absolute;left:8%;top:0;width:32%;height:100%;object-fit:cover;object-position:center 24%;opacity:.62;mask-image:linear-gradient(90deg,transparent,#000 45%,transparent)}
   .star.right {left:auto;right:8%}
   .side { display: grid; gap: 0.1rem; position: relative;text-shadow:0 2px 5px black }
-  .side.won .outcome {font-size:clamp(1.6rem,3vw,2.6rem);font-weight:800}
   details {margin-top:1rem}
   summary {cursor:pointer;padding:.8rem 0;color:var(--member)}
   @media(max-width:44rem){.star {width:50%;left:0;opacity:.32}.star.right{right:0}}
   .side.right { text-align: right; }
   .lineup { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.5rem; }
   .side.right .lineup { justify-content: flex-end; }
-  .outcome { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 4.5vw, 2.8rem); line-height: 1; text-transform: uppercase; color: var(--faint); }
+  .outcome {font-weight:750;font-size:clamp(1.8rem,3vw,2.7rem);line-height:1.15;letter-spacing:-.045em;color:#c9c8d2}
   .side.won .outcome { color: var(--team); }
   .centre { display: grid; justify-items: center; gap: 0.25rem; position: relative; }
   .score { font-family: var(--display); font-weight: 800; font-size: clamp(2.8rem, 7vw, 4.2rem); line-height: 0.9; display: flex; gap: 0.5rem; text-shadow: 0 0 24px rgb(255 255 255 / 0.08); }
@@ -379,9 +380,11 @@
   .score .team-1 { color: var(--sapphire); }
   .dash { color: var(--faint); }
   .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.9rem; font-size: 0.88rem; }
-  .tabs { scroll-margin-top:4rem; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .match-nav {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;justify-content:space-between;border-bottom:1px solid var(--line)}
+  .tabs {scroll-margin-top:4rem;display:flex;gap:.25rem;overflow-x:auto}
+  @media(max-width:60rem){.tabs {width:100%}.match-nav {padding-bottom:.5rem}}
   .tabs button { position: relative; background: none; border: 0; padding: 0.65rem 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: color var(--duration-fast) ease, background var(--duration-fast) ease; }
-  .tabs button::after { content: ''; position: absolute; right: 0.7rem; bottom: -1px; left: 0.7rem; height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, var(--amber), var(--sapphire)); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease-out); }
+  .tabs button::after { content: ''; position: absolute; right: 0.7rem; bottom: 0; left: 0.7rem; height: 2px; border-radius: 2px 2px 0 0; background:var(--member); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease-out); }
   .tabs button:hover { color: var(--fg); background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.035)); }
   .tabs button.active { color: var(--fg); }
   .tabs button.active::after { transform: scaleX(1); }

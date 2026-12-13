@@ -431,11 +431,31 @@
   }
   function jump(to: number) { t = Math.max(0, Math.min(playbackEnd, to)); playing = false }
   const name = (p: Player | null | undefined) => p ? (p.member ? `${p.member.name} (${p.hero.name})` : p.hero.name) : 'World'
+  let theatre=$state(false)
+  let collapsed=$state(false)
+  let screen:HTMLElement
+  let fullscreen=$state(false)
+  function leave(){
+    if(document.fullscreenElement===screen) void document.exitFullscreen()
+    theatre=false
+  }
+  async function expand(){
+    theatre=true
+    try {await screen.requestFullscreen()} catch { /* Theatre remains available. */ }
+  }
 </script>
 
-<section class="panel">
+<svelte:document onfullscreenchange={()=>fullscreen=document.fullscreenElement===screen}/>
+<svelte:window onkeydown={e=>{if(e.key==='Escape' && theatre) leave()}}/>
+
+<section class="panel" bind:this={screen} class:theatre class:collapsed>
   <div class="panel-head">
     <h2>Map replay</h2>
+    <div class="tools">
+      <button aria-expanded={!collapsed} onclick={()=>collapsed=!collapsed}>{collapsed?'Show':'Hide'} feed</button>
+      <button onclick={()=>theatre?leave():theatre=true}>{theatre?'Exit theatre':'Theatre'}</button>
+      {#if document.fullscreenEnabled && !fullscreen}<button onclick={expand}>Fullscreen</button>{/if}
+    </div>
     <PlayerPicker players={match.players} bind:focus />
   </div>
 
@@ -583,6 +603,18 @@
 </section>
 
 <style>
+  .tools {display:flex;flex-wrap:wrap;gap:.4rem;font-size:.84rem}
+  .theatre {position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--panel);border-radius:0;overscroll-behavior:contain}
+  :global(body:has(.theatre)) {overflow:hidden}
+  .theatre .canvas-box {max-width:85dvh}
+  .theatre .controls {position:sticky;top:0;z-index:5;background:var(--panel);padding:.45rem;box-shadow:0 6px 20px #0005}
+  .collapsed .layout {grid-template-columns:minmax(0,1fr)}
+  .collapsed .feed {display:none}
+  @media(min-width:66rem){
+    .theatre .stage {grid-template-columns:minmax(0,1fr) 16rem}
+    .theatre .canvas-box {grid-column:1;grid-row:1/12}
+    .theatre .stage > :not(.canvas-box) {grid-column:2}
+  }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.25rem; }
   .stage { display: grid; grid-template-columns:minmax(0,1fr); gap: 0.75rem; align-content: start; min-width: 0; }
   .canvas-box { width:100%;max-width:min(44rem,70vh);aspect-ratio:1;position:relative;justify-self:center }

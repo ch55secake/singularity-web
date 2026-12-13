@@ -1,6 +1,7 @@
 <script module lang="ts">
   type Attribute = {properties?:string[];important_properties?:string[];elevated_properties?:string[];loc_string?:string}
   type Upgrade = {
+    class_name:string;component_items?:string[]
     name:string; id:number; cost:number; item_tier:number; description?:{desc?:string}
     properties?:Record<string,{value:string|number|null;label?:string;postfix?:string}>
     tooltip_sections?:{section_attributes?:Attribute[]}[]
@@ -11,7 +12,11 @@
       .then(r=>{if(!r.ok) throw Error();return r.json()})
       .catch(()=>{catalogue=undefined;return []})
     const rows=await catalogue!
-    return rows.find(row=>row.id===id) ?? rows.find(row=>row.name===name)
+    const item=rows.find(row=>row.id===id) ?? rows.find(row=>row.name===name)
+    if(!item) return
+    return {...item,
+      from:rows.filter(row=>item.component_items?.includes(row.class_name)).map(r=>r.name),
+      into:rows.filter(row=>row.component_items?.includes(item.class_name)).map(r=>r.name)}
   }
   function describe(item:Upgrade) {
     const attrs=item.tooltip_sections?.flatMap(s=>s.section_attributes??[])??[]
@@ -34,7 +39,7 @@
   let {name,id,children,context}: {name:string;id?:number;children:Snippet;context?:string}=$props()
   let button:HTMLButtonElement
   let tip:HTMLSpanElement
-  let info=$state<Promise<Upgrade|undefined>>()
+  let info=$state<ReturnType<typeof lookup>>()
   const uid=$props.id()
   async function open() {
     if(tip.matches(':popover-open')) return
@@ -65,6 +70,8 @@
       {#if item}
         {@const data=describe(item)}
         <span>Current shop · Tier {item.item_tier} · {item.cost} souls</span>
+        {#if item.from.length}<span>Requires · {item.from.join(' + ')}</span>{/if}
+        {#if item.into.length}<span>Upgrades to · {item.into.join(' / ')}</span>{/if}
         {data.text}
         <span class="stats">{#each data.stats as stat (stat)}<b>{stat}</b>{/each}</span>
       {:else}Current shop stats unavailable.{/if}

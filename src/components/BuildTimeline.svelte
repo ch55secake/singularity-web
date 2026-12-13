@@ -23,7 +23,7 @@
 
 <div class="wrap">
   <div>
-    <h3 class="label">Items in the order bought</h3>
+    <h3 class="label">{p.member ? `${p.member.name} · ` : ''}{p.hero.name} · Purchase order</h3>
     {#if items.length === 0}
       <p class="sub">No items bought.</p>
     {:else}

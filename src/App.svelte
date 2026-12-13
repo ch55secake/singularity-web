@@ -31,7 +31,17 @@ let commandInput: HTMLInputElement
 let searchStatus = $state('')
 const shortcut = /Mac|iPad|iPhone/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
+import {prefs,save} from './lib/preferences.svelte'
 let archive = $state.raw<MatchSummary[]>([])
+let choosing=$state(false)
+let failedPlayers=$state(false)
+function showPlayer(node:HTMLDialogElement){node.showModal()}
+const members=$derived([...new Set(archive.flatMap(m=>m.players.flatMap(p=>p.member?[p.member.name]:[])))].sort())
+async function choose(){
+  choosing=true
+  failedPlayers=false
+  try {archive=await listMatches()} catch {failedPlayers=true}
+}
 const sections = [
   { label: 'Overview', detail: 'Weekly results, form and MVP', href: '/', icon: 'dashboard' as const },
   { label: 'Live', detail: 'Scouting and collector health', href: '/live', icon: 'pulse' as const },
@@ -155,8 +165,29 @@ $effect(() => {
     <header class="topbar">
       <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded={navOpen} onclick={() => (navOpen = true)}><Icon name="menu" size={19} /></button>
       <span class="context">{currentSection}</span>
+      <button class="me" onclick={choose} aria-label="Choose my player">{prefs.player||'My player'}</button>
       <button class="top-search" type="button" aria-label="Quick search" onclick={openCommand}><Icon name="search" size={15} /><span>Search</span><kbd>{shortcut}</kbd></button>
     </header>
+    {#if choosing}
+      <dialog use:showPlayer onclose={()=>choosing=false} aria-label="My player">
+        <form method="dialog">
+          <div class="panel-head"><h2>My player</h2><button>Done</button></div>
+          <p>Personalise recent games and match focus on this device.</p>
+          {#if failedPlayers}<p role="alert">Could not load players.</p>{/if}
+          {#each ['',...members] as name (name)}
+            <div class="choice">
+              <button aria-pressed={prefs.player===name} onclick={()=>{prefs.player=name;save()}}>{name||'Everyone'}</button>
+              {#if name}
+                <button type="button" aria-label="Pin {name}" aria-pressed={prefs.pins.includes(name)}
+                  onclick={()=>{prefs.pins=prefs.pins.includes(name)?prefs.pins.filter(n=>n!==name):[...prefs.pins,name];save()}}>
+                  {prefs.pins.includes(name)?'★ Pinned':'☆ Pin'}
+                </button>
+              {/if}
+            </div>
+          {/each}
+        </form>
+      </dialog>
+    {/if}
 
     <main>
       {#key route.path}
@@ -227,6 +258,13 @@ $effect(() => {
 <ToastRegion />
 
 <style>
+  .me {max-width:7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--member);font-size:.8rem;padding:.45rem}
+  dialog:not(.command-backdrop) {background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:1rem;padding:1.25rem;width:min(26rem,95vw)}
+  dialog::backdrop {background:#000a}
+  .choice {display:flex;gap:.5rem;margin-top:.6rem}
+  .choice button:first-child {flex:1;text-align:left}
+  .choice button[aria-pressed=true] {color:var(--member);border-color:currentColor}
+  @media(max-width:34rem){.context {display:none} dialog:not(.command-backdrop) {margin:auto auto 0;max-height:80dvh;width:100%;border-radius:1rem 1rem 0 0}}
   .shell { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); min-height: 100vh; }
   .sidebar { position: sticky; top: 0; z-index: 20; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 0.85rem; border-right: 1px solid var(--line); background: color-mix(in srgb, #0a0b0d 94%, transparent); backdrop-filter: blur(20px); }
   .sidebar::after { content: ''; position: absolute; inset: 12% -1px 12% auto; width: 1px; background: linear-gradient(transparent, color-mix(in srgb, var(--amber) 55%, transparent), color-mix(in srgb, var(--sapphire) 55%, transparent), transparent); opacity: 0.7; }

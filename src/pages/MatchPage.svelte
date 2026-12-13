@@ -13,6 +13,7 @@
   import MapView from '../components/MapView.svelte'
   import MatchStory from '../components/MatchStory.svelte'
   import Duels from '../components/Duels.svelte'
+  import {prefs} from '../lib/preferences.svelte'
   import LaneStatsPanel from '../components/LaneStatsPanel.svelte'
   import PlayerPicker from '../components/PlayerPicker.svelte'
   import HeroIcon from '../components/HeroIcon.svelte'
@@ -155,7 +156,7 @@
         const params = new URLSearchParams(location.search)
         replayTime = Math.max(0, Math.min(loaded.duration_s, Number(params.get('t')) || 0))
         const slot = params.get('slot')
-        const initial = loaded.players.find(p => String(p.slot)===slot) ?? loaded.players.find(p => p.member)
+        const initial = loaded.players.find(p => String(p.slot)===slot) ?? loaded.players.find(p=>p.member?.name===prefs.player) ?? loaded.players.find(p => p.member)
         focus = (initial ?? [...loaded.players].sort((a, b) => b.hero_damage - a.hero_damage)[0])?.slot ?? null
       },
       (e: Error) => {

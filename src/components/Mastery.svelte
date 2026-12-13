@@ -6,6 +6,7 @@
   import Icon from './Icon.svelte'
   import ItemTip from './ItemTip.svelte'
   import HeroArt from './HeroArt.svelte'
+  import Career from './Career.svelte'
   import { fmt } from '../lib/format'
 
   let { player }: {player: PlayerAverage} = $props()
@@ -26,6 +27,7 @@
     <p>Loading hero history…</p>
   {:then [history, archive]}
     {@const selected = history.filter(g => g.hero === hero)}
+    <Career games={history}/>
     {@const goals=[1,5,10,25,50,100,250,500,1000]}
     {@const next=goals.find(n=>n>selected.length)??(Math.floor(selected.length/500)+1)*500}
     {@const heroes = new Map(archive.flatMap(m => m.players.map(p => [p.hero.name, p.hero] as const)))}

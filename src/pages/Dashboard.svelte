@@ -9,6 +9,17 @@
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
+  import {prefs,save,sections} from '../lib/preferences.svelte'
+  function move(i:number,j:number){
+    const order=[...prefs.order]
+    order.splice(j,0,...order.splice(i,1))
+    prefs.order=order
+    save()
+  }
+  function personal(m:MatchSummary){
+    const p=friends(m).find(p=>p.member?.name===prefs.player)
+    return p ? p.team===m.winning_team?'Win':'Loss' : result(m)
+  }
 
   const week = 604800
   const now = Math.floor(Date.now()/1000)
@@ -44,15 +55,33 @@
 <svelte:head><title>Overview · Singularity</title></svelte:head>
 <div class="insights">
   <header class="intro"><h1>Overview</h1></header>
+  <details class="custom">
+    <summary>Customise overview</summary>
+    {#each prefs.order as title,i (title)}
+      <div class="line">
+        <label><input type="checkbox" checked={!prefs.hidden.includes(title)}
+          onchange={e=>{prefs.hidden=e.currentTarget.checked?prefs.hidden.filter(s=>s!==title):[...prefs.hidden,title];save()}}/> {title}</label>
+        <button aria-label="Move {title} up" disabled={!i} onclick={()=>move(i,i-1)}>↑</button>
+        <button aria-label="Move {title} down" disabled={i===sections.length-1} onclick={()=>move(i,i+1)}>↓</button>
+      </div>
+    {/each}
+    <button onclick={()=>{prefs.order=[...sections];prefs.hidden=[];save()}}>Reset layout</button>
+  </details>
+  {#if prefs.pins.length}
+    <nav class="pins" aria-label="Pinned players">
+      {#each prefs.pins as name (name)}<a href="/p/{encodeURIComponent(name)}"><Identity {name}/></a>{/each}
+    </nav>
+  {/if}
   {#await load}
     <LoadingSkeleton variant="cards" label="Loading group results"/>
   {:then group}
     {@const games = inWeek(group.settled, previous)}
     {@const wins = games.filter(m => result(m) === 'Win').length}
-    {@const latest = group.matches[0]}
+    {@const recent = prefs.player?group.matches.filter(m=>friends(m).some(p=>p.member?.name===prefs.player)):group.matches}
+    {@const latest = recent[0]}
     {@const minutes = Math.floor(games.reduce((total,m) => total+m.duration_s,0)/60)}
     {#if latest}
-      <div class="columns">
+      {#snippet weekly()}
         <section class="panel summary">
           <div class="panel-head">
             <h2>Weekly record</h2>
@@ -70,16 +99,19 @@
             <p>Weeks reset Sunday at 20:00 UTC. Split teams don’t count. MVP goes to the highest total impact.</p>
           </details>
         </section>
+      {/snippet}
+      {#snippet last()}
         <article class="panel latest illustrated">
-          <HeroArt src={friends(latest)[0].hero.card}/>
-          <span class="label">Latest match · {ago(latest.start_time)}</span>
-          <h2><span class:up={result(latest)==='Win'} class:down={result(latest)==='Loss'}>{result(latest)}</span> <small>{mmss(latest.duration_s)}</small></h2>
+          <HeroArt src={(friends(latest).find(p=>p.member?.name===prefs.player)??friends(latest)[0]).hero.card}/>
+          <span class="label">{prefs.player?`${prefs.player} · `:''}Latest match · {ago(latest.start_time)}</span>
+          <h2><span class:up={personal(latest)==='Win'} class:down={personal(latest)==='Loss'}>{personal(latest)}</span> <small>{mmss(latest.duration_s)}</small></h2>
           {#each friends(latest) as p (p.slot)}
             <div class="line"><HeroIcon hero={p.hero} team={p.team} size={30}/><strong>{p.member?.name}</strong><span>{p.kills} / {p.deaths} / {p.assists}</span></div>
           {/each}
           <a class="action" href="/m/{latest.uuid}" aria-label="Review match {latest.match_id}">Review match <Icon name="arrow-right"/></a>
         </article>
-      </div>
+      {/snippet}
+      {#snippet form()}
       <section class="panel">
         <div class="panel-head">
           <h2>Recent form</h2>
@@ -94,7 +126,8 @@
           {:else}<p>No shared results yet.</p>{/each}
         </div>
       </section>
-      <div class="columns">
+      {/snippet}
+      {#snippet mvp()}
         <section class="panel">
           <div class="panel-head"><h2>Weekly MVP</h2><span class="label">Total impact</span></div>
           {#await ranking(games)}
@@ -111,22 +144,35 @@
             {:else}<p>No scored games this week.</p>{/each}
           {:catch}<p>Impact scores are unavailable right now.</p>{/await}
         </section>
+      {/snippet}
+      {#snippet history()}
         <section class="panel">
-          <div class="panel-head"><h2>Previous games</h2><a href="/matches">Full history →</a></div>
-          {#each group.matches.slice(1,6) as game (game.uuid)}
+          <div class="panel-head"><h2>{prefs.player?`${prefs.player} · `:''}Previous games</h2><a href="/matches">Full history →</a></div>
+          {#each recent.slice(1,6) as game (game.uuid)}
             <a class="line" href="/m/{game.uuid}">
-              <strong class:up={result(game)==='Win'} class:down={result(game)==='Loss'}>{result(game)}</strong>
+              <strong class:up={personal(game)==='Win'} class:down={personal(game)==='Loss'}>{personal(game)}</strong>
               <span class="portraits">{#each friends(game) as p (p.slot)}<HeroIcon hero={p.hero} size={26}/>{/each}</span>
               <small>{ago(game.start_time)}</small><span>{mmss(game.duration_s)}</span>
             </a>
           {/each}
         </section>
+      {/snippet}
+      <div class="columns widgets">
+        {#each prefs.order.filter(s=>!prefs.hidden.includes(s)) as title (title)}
+          {@render [weekly,last,form,mvp,history][sections.indexOf(title)]()}
+        {/each}
       </div>
     {:else}<StatePanel title="No group games yet" message="Tracked games will appear here once processed." />{/if}
   {:catch error}<StatePanel kind="error" title="Couldn’t load results" message={error.message} actionLabel="Retry" onaction={() => location.reload()}/>{/await}
 </div>
 
 <style>
+  .pins {display:flex;gap:1rem;flex-wrap:wrap}
+  .custom {color:var(--muted);font-size:.9rem}
+  .custom summary {cursor:pointer}
+  .custom label {flex:1}
+  .custom button {min-width:2.6rem;min-height:2.6rem}
+  .widgets > section:has(.form),.widgets > :only-child {grid-column:1/-1}
   .record {font-size:clamp(1.9rem,4vw,3.3rem);letter-spacing:-.055em;font-weight:700}
   .week {display:flex;gap:clamp(.9rem,3vw,2rem);align-items:center;flex:1;padding:.2rem 0 1rem;--ring-size:clamp(5.4rem,12vw,8.5rem)}
   .summary {display:flex;flex-direction:column;background:linear-gradient(125deg,#102522,#0c0d0f 74%)}

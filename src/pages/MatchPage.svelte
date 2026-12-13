@@ -11,6 +11,8 @@
   import DamageBreakdown from '../components/DamageBreakdown.svelte'
   import BuildTimeline from '../components/BuildTimeline.svelte'
   import MapView from '../components/MapView.svelte'
+  import MatchStory from '../components/MatchStory.svelte'
+  import Duels from '../components/Duels.svelte'
   import LaneStatsPanel from '../components/LaneStatsPanel.svelte'
   import PlayerPicker from '../components/PlayerPicker.svelte'
   import HeroIcon from '../components/HeroIcon.svelte'
@@ -115,6 +117,18 @@
     }
   }
 
+  let swipe:Touch|undefined
+  let otherSlot=$state<number|null>(null)
+  function swipeTab(e:TouchEvent) {
+    const start=swipe
+    swipe=undefined
+    if(!start || e.touches.length) return
+    const end=e.changedTouches[0]
+    const dx=start.clientX-end.clientX
+    if(Math.abs(dx)<60 || Math.abs(dx)<2*Math.abs(start.clientY-end.clientY)) return
+    const next=TABS[TABS.findIndex(t=>t.id===tab)+Math.sign(dx)]
+    if(next) selectTab(next.id)
+  }
   function onTabKeydown(event: KeyboardEvent) {
     const currentIndex = TABS.findIndex((t) => t.id === tab)
     let nextIndex: number | null = null
@@ -248,6 +262,10 @@
       </label>
     {/if}
     <header class="hero panel">
+      {#each [0,1] as team (team)}
+        {@const star=match.players.filter(p=>p.team===team && p.hero.card).sort((a,b)=>b.impact.score-a.impact.score)[0]}
+        {#if star}<img class="star" class:right={team===1} src={star.hero.card ?? undefined} alt=""/>{/if}
+      {/each}
       <div class="side team-0" class:won={match.winning_team === 0}>
         <span class="label">{TEAMS[0].name}</span>
         <span class="outcome">{match.winning_team === 0 ? 'Victory' : 'Defeat'}</span>
@@ -271,7 +289,8 @@
       </div>
     </header>
 
-    <div class="tabs" role="tablist" aria-label="Match sections" tabindex="-1" onkeydown={onTabKeydown}>
+    <div class="tabs" role="tablist" aria-label="Match sections" tabindex="-1" onkeydown={onTabKeydown}
+      ontouchstart={e=>swipe=e.touches.length===1?e.touches[0]:undefined} ontouchend={swipeTab}>
       {#each TABS as t (t.id)}
         <button id="match-tab-{t.id}" type="button" role="tab" aria-selected={tab === t.id} aria-controls="match-tabpanel" tabindex={tab === t.id ? 0 : -1} class:active={tab === t.id} onclick={() => selectTab(t.id)}>{t.label}</button>
       {/each}
@@ -292,9 +311,11 @@
           {#if tab === 'overview'}
             <Highlights {match} {jump} bind:focus/>
             <Scoreboard {match} bind:focus />
+            <MatchStory {match} {jump}/>
             <SoulsAdvantage {match} {jump} />
             <ReplayInsights {match} bind:focus {jump}/>
           {:else if tab === 'combat'}
+            <Duels {match}/>
             <AimTable {match} bind:focus />
             <section class="panel">
               <div class="panel-head"><h2>Damage breakdown</h2><PlayerPicker players={match.players} bind:focus /></div>
@@ -314,6 +335,11 @@
             <section class="panel">
               <div class="panel-head"><h2>Build order</h2><PlayerPicker players={match.players} bind:focus /></div>
               <BuildTimeline {match} {focus} />
+              <details>
+                <summary>Compare another build</summary>
+                <PlayerPicker players={match.players} bind:focus={otherSlot}/>
+                <BuildTimeline {match} focus={otherSlot}/>
+              </details>
             </section>
           {/if}
         </div>
@@ -334,7 +360,13 @@
   .hero::before, .hero::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; opacity: 0.12; pointer-events: none; }
   .hero::before { left: 0; background: linear-gradient(90deg, var(--amber), transparent); }
   .hero::after { right: 0; background: linear-gradient(270deg, var(--sapphire), transparent); }
-  .side { display: grid; gap: 0.1rem; position: relative; }
+  .star {position:absolute;left:8%;top:0;width:32%;height:100%;object-fit:cover;object-position:center 24%;opacity:.62;mask-image:linear-gradient(90deg,transparent,#000 45%,transparent)}
+  .star.right {left:auto;right:8%}
+  .side { display: grid; gap: 0.1rem; position: relative;text-shadow:0 2px 5px black }
+  .side.won .outcome {font-size:clamp(1.6rem,3vw,2.6rem);font-weight:800}
+  details {margin-top:1rem}
+  summary {cursor:pointer;padding:.8rem 0;color:var(--member)}
+  @media(max-width:44rem){.star {width:50%;left:0;opacity:.32}.star.right{right:0}}
   .side.right { text-align: right; }
   .lineup { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.5rem; }
   .side.right .lineup { justify-content: flex-end; }
@@ -358,7 +390,7 @@
   .lane-loading { padding: 1rem; color: var(--muted); }
   #match-tabpanel { min-width: 0; }
   #match-tabpanel:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 3px; border-radius: var(--radius); }
-  .tab-content { display: grid; gap: 1rem; min-width: 0; animation: tab-in 220ms var(--ease-out) both; }
+  .tab-content { display: grid; gap: 1rem; min-width: 0; animation: tab-in 220ms var(--ease-out); }
   @keyframes tab-in {
     from { opacity: 0; transform: translateY(0.35rem); }
     to { opacity: 1; transform: none; }

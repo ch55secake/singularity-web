@@ -50,7 +50,7 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Scoreboard</h2>
-    <span class="hint"><span class="best-key">Bold</span> = match best</span>
+    <span class="hint">Bold · Match best</span>
   </div>
   <div class="scroll-x data-scroll" role="region" aria-label="Scoreboard statistics">
     <table class="num">
@@ -73,9 +73,14 @@
                     <span class="tag">{p.member?.name ?? ''}
                       {#await records then rows}
                         {@const awards = rows?.[p.slot]}
-                        {#if awards?.personal.length} · Personal best{:else if awards?.hero.length} · Hero best{/if}
+                        {#if awards?.personal.length}<b class="award"> ★ Personal best</b>{:else if awards?.hero.length} · Hero best{/if}
                       {/await}
                     </span>
+                  </span>
+                  <span class="loadout" aria-hidden="true">
+                    {#each items.filter(item=>item.icon && item.sold_t===null).slice(-4) as item,i (i)}
+                      <img src={item.icon ?? undefined} alt="" title={item.name} loading="lazy"/>
+                    {/each}
                   </span>
                 </button>
               </td>
@@ -144,7 +149,10 @@
   tbody tr:not(.team-row):hover .who, tr.focus .who { background: var(--panel-2); }
   tr.focus .who { box-shadow: inset 3px 0 0 var(--team), 1px 0 0 var(--line); }
   td { color: var(--muted); }
-  td.best { color: var(--fg); font-weight: 700; }
+  td.best { color: var(--team); font-weight: 750; background:color-mix(in srgb,var(--team) 7%,transparent) }
+  .loadout {display:grid;grid-template-columns:repeat(2,18px);gap:1px;margin-left:auto}
+  .loadout img {width:18px;height:18px;border-radius:3px}
+  @media(max-width:90rem){.loadout {display:none}}
   td.positive { color: var(--good); }
   td.negative { color: var(--bad); }
   .who-btn { display: flex; width: 100%; align-items: center; gap: 0.45rem; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }

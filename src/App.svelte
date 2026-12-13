@@ -257,7 +257,7 @@ $effect(() => {
   .top-search { margin-left: auto; padding: 0.35rem 0.45rem; font-size: 0.72rem; }
   .top-search span { color: var(--faint); }
   main { max-width: 76rem; margin: 0 auto; padding: 2.25rem 20px 4rem; }
-  .route { animation: route-in var(--duration-page) var(--ease-out) both; }
+  .route { animation: route-in var(--duration-page) var(--ease-out); }
   .scrim { display: none; }
   .command-backdrop[open] { position: fixed; inset: 0; margin:0; border:0; width:100%; height:100dvh; max-width:none; max-height:none; display: grid; grid-template-columns:minmax(0,1fr); place-items: start center; padding: min(12dvh, 9rem) 1rem 1rem; background:transparent; }
   .command-backdrop::backdrop { background: rgb(0 0 0 / 0.62); backdrop-filter: blur(5px); animation: backdrop-in var(--duration-fast) ease both; }

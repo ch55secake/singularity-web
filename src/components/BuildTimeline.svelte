@@ -70,7 +70,7 @@
   .items li { display: grid; justify-items: center; gap: 0.15rem; text-align: center; font-size: 0.75rem; }
   .img { width: 3rem; height: 3rem; border-radius: 6px; background: var(--panel-2); display: grid; place-items: center; overflow: hidden; border: 2px solid var(--tier, var(--line)); color: var(--muted); }
   .img img { width: 80%; height: 80%; object-fit: contain; }
-  .tier-1 { --tier: #6b7280; } .tier-2 { --tier: #4aa36c; } .tier-3 { --tier: #4b93f2; } .tier-4 { --tier: #a98bf0; }
+  .tier-1 { --tier: #6b7280; } .tier-2 { --tier: #4aa36c; } .tier-3 { --tier: #4b93f2; } .tier-4 { --tier: #d4ad72; }
   .t { color: var(--muted); }
   .n { line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   li {flex-direction:column}

@@ -135,7 +135,7 @@ $effect(() => {
   <aside class="sidebar" class:open={navOpen}>
     <div class="sidebar-head">
       <a class="brand" href="/">
-        <svg viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(-35 18 18)"><circle cx="18" cy="18" r="11" stroke="var(--member)" stroke-width="4" fill="none"/><ellipse cx="18" cy="18" rx="17" ry="5" stroke="#e0daff" stroke-width="2" fill="none"/></g></svg>
+        <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke-width="4"><path d="M4 18a14 14 0 0 1 28 0" stroke="var(--amber)"/><path d="M4 18a14 14 0 0 0 28 0" stroke="var(--sapphire)"/><circle cx="18" cy="18" r="5" fill="currentColor"/></svg>
         <span><strong>Singularity</strong></span>
       </a>
       <button class="sidebar-close" type="button" aria-label="Close navigation" onclick={() => (navOpen = false)}><Icon name="close" size={18} /></button>
@@ -258,8 +258,8 @@ $effect(() => {
 <ToastRegion />
 
 <style>
-  .me {display:flex;align-items:center;gap:.6rem;background:#201e30;border:1px solid #383354;border-radius:.65rem;color:#d2caff;font-size:.88rem;font-weight:600;padding:.75rem;cursor:pointer;min-width:0}
-  .me:hover {background:#302c47}
+  .me {display:flex;align-items:center;gap:.6rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);color:var(--fg);font-size:.88rem;font-weight:600;padding:.75rem;cursor:pointer;min-width:0}
+  .me:hover {background:var(--panel-2)}
   .me span {flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   dialog:not(.command-backdrop) {background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:1rem;padding:1.25rem;width:min(26rem,95vw)}
   dialog::backdrop {background:#000a}
@@ -268,7 +268,7 @@ $effect(() => {
   .choice button[aria-pressed=true] {color:var(--member);border-color:currentColor}
   @media(max-width:34rem){dialog:not(.command-backdrop) {margin:auto auto 0;max-height:80dvh;width:100%;border-radius:1rem 1rem 0 0}}
   .shell { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); min-height: 100vh; }
-  .sidebar { position: sticky; top: 0; z-index: 20; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 0.85rem; border-right: 1px solid var(--line); background: color-mix(in srgb, #0a0b0d 94%, transparent); backdrop-filter: blur(20px); }
+  .sidebar { position: sticky; top: 0; z-index: 20; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 0.85rem; border-right: 1px solid var(--line); background:#0c0d0c; }
   .sidebar-head { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 0.25rem 0.25rem 1.2rem; }
   .brand { display: inline-flex; align-items: center; gap: 0.65rem; min-width: 0; text-decoration: none; }
   .brand svg {width:2.2rem;height:2.2rem}
@@ -281,7 +281,7 @@ $effect(() => {
   .side-nav a {display:flex;align-items:center;gap:.85rem;min-width:0;padding:.76rem .85rem;border-radius:8px;color:var(--muted);font-size:.92rem;font-weight:500;text-decoration:none;transition:color var(--duration-fast) ease,background var(--duration-fast) ease}
   .side-nav a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-nav a:hover { color: var(--fg); background: rgb(255 255 255 / 0.035); }
-  .side-nav a[aria-current='page'] { color:#d2caff;background:#211f31;font-weight:650 }
+  .side-nav a[aria-current='page'] {color:var(--fg);background:var(--panel-2);font-weight:650;box-shadow:inset 3px 0 var(--amber);border-radius:2px 6px 6px 2px}
   .sidebar-foot { display: grid; gap: 0.7rem; }
   .command-trigger, .top-search { display: flex; align-items: center; gap: 0.55rem; border: 1px solid var(--line); border-radius: 7px; background: #0c0d0f; color: var(--muted); cursor: pointer; }
   .command-trigger { width: 100%; padding: 0.55rem 0.6rem; font-size: 0.76rem; }
@@ -323,9 +323,9 @@ $effect(() => {
   .dock {display:none}
   @media (max-width: 52rem) {
     .sidebar-foot {display:none}
-    .dock {position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);background:#0e1015f7;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+    .dock {position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
     .dock :is(a,button) {display:grid;place-items:center;gap:.24rem;border:0;padding:.65rem 0;background:none;color:var(--muted);text-decoration:none;font-size:.72rem}
-    .dock [aria-current] {color:var(--member);box-shadow:inset 0 2px currentColor;background:#aaa0f80d}
+    .dock [aria-current] {color:var(--fg);box-shadow:inset 0 2px var(--amber)}
     :global(html) {scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
     .shell { grid-template-columns: 1fr; }
     .sidebar { position: fixed; inset: 0 auto 0 0; width: min(17rem, calc(100vw - 3rem)); height: 100vh; transform: translateX(-102%); transition: transform 220ms var(--ease-out); box-shadow: 20px 0 60px rgb(0 0 0 / 0.45); }

@@ -331,7 +331,7 @@
       ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2)
       ctx.fillStyle = colour; ctx.fill()
       ctx.lineWidth = 2
-      ctx.strokeStyle = p.slot === focus ? '#ffffff' : p.member ? '#c3a8ff' : '#11141a'
+      ctx.strokeStyle = p.slot === focus ? '#ffffff' : p.member ? '#88dfbd' : '#11141a'
       ctx.stroke()
       if (p.slot === focus || p.member) {
         ctx.font = '600 11px "Public Sans", system-ui, sans-serif'
@@ -402,13 +402,13 @@
         ctx.arc(px, py, 9, 0, Math.PI * 2)
         ctx.fillStyle = '#11141a'
         ctx.fill()
-        ctx.strokeStyle = '#bd91f0'
+        ctx.strokeStyle = '#a1d6c3'
         ctx.lineWidth = 2.5
         ctx.stroke()
         ctx.font = '700 10px "Public Sans", system-ui, sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillStyle = '#e4d0ff'
+        ctx.fillStyle = '#d7f2e8'
         ctx.fillText('S', px, py)
         ctx.textAlign = 'start'
         ctx.textBaseline = 'alphabetic'

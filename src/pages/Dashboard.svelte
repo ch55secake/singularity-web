@@ -33,8 +33,7 @@
     const matches = (await listMatches()).filter(m => friends(m).length)
     const settled = matches.filter(m => result(m) !== 'Split')
     previous=!inWeek(settled,false).length && inWeek(settled,true).length>0
-    const same = settled.findIndex(m => result(m) !== result(settled[0]))
-    return { matches, settled, streak: same < 0 ? settled.length : same }
+    return { matches, settled }
   }
   const load = loadGroup()
   function inWeek(games: MatchSummary[], past: boolean) {
@@ -118,17 +117,23 @@
         </article>
       {/snippet}
       {#snippet form()}
+      {@const played=prefs.player?recent:group.settled}
+      {@const run=played.findIndex(m=>personal(m)!==personal(played[0]))}
+      {@const streak=run<0?played.length:run}
+      {@const formGames=played.slice(0,15).reverse()}
+      {@const victories=formGames.filter(m=>personal(m)==='Win').length}
       <section class="panel strip">
         <div class="panel-head">
-          <h2>Recent form</h2>
-          {#if group.streak>1}
-            {@const winning = result(group.settled[0])==='Win'}
-            <strong class:up={winning} class:down={!winning}>{group.streak} {winning?'wins':'losses'} in a row</strong>
-          {:else}<small>Last {Math.min(15,group.settled.length)}</small>{/if}
+          <h2>{prefs.player?`${prefs.player} · `:''}Recent form</h2>
+          {#if streak>1}
+            {@const winning = personal(played[0])==='Win'}
+            <strong class:up={winning} class:down={!winning}>{streak} {winning?'wins':'losses'} in a row</strong>
+          {:else if formGames.length}<small>{victories}W · {formGames.length-victories}L</small>{/if}
         </div>
         <div class="form" aria-label="Recent games, oldest to newest">
-          {#each group.settled.slice(0, 15).reverse() as game (game.uuid)}
-            <a href="/m/{game.uuid}" class:up={result(game)==='Win'} class:down={result(game)==='Loss'} title="{result(game)} · {game.match_id}" aria-label="{result(game)} · {game.match_id}">{result(game)[0]}</a>
+          {#each formGames as game (game.uuid)}
+            {@const outcome=personal(game)}
+            <a href="/m/{game.uuid}" class:up={outcome==='Win'} class:down={outcome==='Loss'} title="{outcome} · {game.match_id}" aria-label="{outcome} · {game.match_id}">{outcome[0]}</a>
           {:else}<p>No shared results yet.</p>{/each}
         </div>
       </section>

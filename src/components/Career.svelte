@@ -61,8 +61,8 @@
 </section>
 <style>
   .awards {display:grid;grid-template-columns:1fr 1fr;gap:.65rem;color:var(--muted);font-size:.88rem}
-  .awards div {padding:.8rem;background:linear-gradient(135deg,#ffb46b12,transparent);border-radius:.6rem}
-  strong {display:block;font-size:1.65rem;color:var(--amber)}
+  .awards div {padding:.6rem 0}
+  strong {display:block;font-size:1.85rem;color:var(--fg);letter-spacing:-.04em}
   .calendar {display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin-top:.6rem}
   button {border:0;padding:0;height:1.35rem;border-radius:4px}
   button[aria-pressed=true] {outline:1px solid var(--fg)}

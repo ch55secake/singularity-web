@@ -4,11 +4,12 @@
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
-  import HeroArt from '../components/HeroArt.svelte'
+  import HeroIcon from '../components/HeroIcon.svelte'
   import Identity from '../components/Identity.svelte'
   import type { MatchSummary } from '../lib/types'
 
   const load = listMatches()
+  let sort=$state('Name')
 
   type PlayerCard = {
     name: string
@@ -16,6 +17,7 @@
     wins: number
     lastPlayed: number
     mostPlayedHero: string | null
+    form: boolean[]
   }
 
   function summarize(matches: MatchSummary[]): PlayerCard[] {
@@ -24,6 +26,7 @@
       wins: number
       lastPlayed: number
       heroes: Map<string, number>
+      form: boolean[]
     }>()
 
     for (const match of matches) {
@@ -33,7 +36,8 @@
         if (!name || seen.has(name)) continue
         seen.add(name)
 
-        const stats = players.get(name) ?? { matches: 0, wins: 0, lastPlayed: 0, heroes: new Map<string, number>() }
+        const stats = players.get(name) ?? { matches: 0, wins: 0, lastPlayed: 0, heroes: new Map<string, number>(), form: [] as boolean[] }
+        if(stats.form.length<10) stats.form.unshift(player.team===match.winning_team)
         stats.matches += 1
         if (player.team === match.winning_team) stats.wins += 1
         stats.lastPlayed = Math.max(stats.lastPlayed, match.start_time)
@@ -46,9 +50,14 @@
       name,
       matches: stats.matches,
       wins: stats.wins,
+      form:stats.form,
       lastPlayed: stats.lastPlayed,
       mostPlayedHero: [...stats.heroes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null,
     })).sort((a, b) => a.name.localeCompare(b.name))
+  }
+  function ordered(players:PlayerCard[],key:string){
+    const value=(p:PlayerCard)=>key==='Games'?p.matches:key==='Win rate'?p.wins/p.matches:key==='Last played'?p.lastPlayed:0
+    return [...players].sort((a,b)=>value(b)-value(a))
   }
 </script>
 
@@ -62,22 +71,35 @@
   <div class="page">
     <header class="intro">
       <h1>Players</h1>
+      {#if players.length}
+        <nav class="count"><a href="/compare">Compare <Icon name="arrow-right" size={15}/></a><a href="/duos">Duo rankings <Icon name="arrow-right" size={15}/></a></nav>
+      {/if}
     </header>
 
     {#if players.length}
-      <nav class="count"><a href="/compare">Compare <Icon name="arrow-right" size={15}/></a><a href="/duos">Duo rankings <Icon name="arrow-right" size={15}/></a></nav>
+      <div class="toolbar">
+        <span>{players.length} players</span>
+        <label>Sort by <select bind:value={sort}><option>Name</option><option>Games</option><option>Win rate</option><option>Last played</option></select></label>
+      </div>
+      <div class="headings label" aria-hidden="true">
+        <span>Player</span><span>Most played</span><span>Games</span><span>Win rate</span><span>Last 10 →</span>
+      </div>
       <ul class="player-list">
-        {#each players as player (player.name)}
+        {#each ordered(players,sort) as player (player.name)}
+          {@const hero=heroes.get(player.mostPlayedHero ?? '')}
           <li>
-            <a class="player-card panel illustrated" href="/p/{encodeURIComponent(player.name)}">
-              <HeroArt src={heroes.get(player.mostPlayedHero ?? '')?.card}/>
-              <strong class="card-heading"><Identity name={player.name}/></strong>
-              <span class="sub" title="Most played hero · Last played">{player.mostPlayedHero} · {ago(player.lastPlayed)}</span>
-              <span class="stats">
-                <span><strong>{player.matches}</strong> Games</span>
-                <span><strong>{Math.round((player.wins / player.matches) * 100)}%</strong> Win rate</span>
+            <a class="player-card" href="/p/{encodeURIComponent(player.name)}">
+              <span class="who"><strong><Identity name={player.name}/></strong><small>{ago(player.lastPlayed)}</small></span>
+              <span class="hero">{#if hero}<HeroIcon {hero} size={34}/>{/if}{player.mostPlayedHero}</span>
+              <span class="played">{player.matches}<small>games</small></span>
+              <span class="rate">
+                <strong>{Math.round(player.wins/player.matches*100)}%</strong>
+                <small>{player.wins}W · {player.matches-player.wins}L</small>
               </span>
-              <span class="meter"><i style:width={`${player.wins/player.matches*100}%`}></i></span>
+              <span class="form" title="Recent matches, latest on the right">
+                {#each player.form as win,i (i)}<i class:win>{win?'W':'L'}</i>{/each}
+              </span>
+              <span class="arrow"><Icon name="chevron-right" size={17}/></span>
             </a>
           </li>
         {/each}
@@ -92,16 +114,37 @@
 
 <style>
   .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .intro { display: grid; gap: 0.35rem; }
-  h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 5vw, 3rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; }
-  .sub { color: var(--muted); font-size:.84rem }
+  .intro,.toolbar {display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+  .toolbar {font-size:.85rem;color:var(--muted);margin-top:.7rem}
+  select {font:inherit;padding:.55rem .7rem;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:6px;margin-left:.4rem}
   .count {display:flex;flex-wrap:wrap;gap:1.2rem}
   .count a {display:flex;align-items:center;gap:.4rem;color:var(--member);text-decoration:none;padding:.3rem 0}
-  .player-list { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1rem;margin:0;padding:0;list-style:none }
-  .player-card { display:grid;gap:.25rem;text-decoration:none;transition:border-color var(--duration-fast),transform var(--duration-fast);text-shadow:0 1px 4px #000 }
-  .player-card:hover,.player-card:focus-visible { border-color:var(--member);transform:translateY(-2px) }
-  .card-heading {font-size:1.6rem;letter-spacing:-.04em}
-  .stats { display:flex;gap:1.4rem;color:var(--muted);font-size:.8rem;margin:1.35rem 0 .55rem }
-  .stats strong { display:block;color:var(--fg);font-size:1.2rem }
-  .meter {width:8.5rem}
+  .player-list {margin:0;padding:0;list-style:none;border-bottom:1px solid var(--line)}
+  .headings,.player-card {display:grid;align-items:center;grid-template-columns:1.3fr 1fr .55fr .8fr 1.35fr 1.1rem;gap:1rem;padding:0 1rem}
+  .player-card {padding-block:1.15rem;text-decoration:none;border-top:1px solid var(--line);font-size:1rem}
+  .player-card:hover,.player-card:focus-visible {background:var(--panel)}
+  .who,.rate {display:grid;gap:.1rem;overflow-wrap:anywhere}
+  .who strong,.rate strong {font-size:1.14rem;letter-spacing:-.025em}
+  .who small {margin-left:2.2rem}
+  small,.arrow {color:var(--muted);font-size:.8rem}
+  .hero,.form {display:flex;align-items:center;gap:.55rem;font-size:.9rem}
+  .form {gap:.25rem}
+  .form i {font:600 .7rem var(--body);color:var(--bad);border-bottom:3px solid;padding:.4rem 0;text-align:center;flex:0 1 10%}
+  .form .win {color:var(--good)}
+  .played small {display:none}
+  @media(max-width:64rem){
+    .headings {display:none}
+    .player-card {grid-template-columns:minmax(0,1fr) 3.35rem 5rem;gap:.55rem .5rem;padding:.95rem 0}
+    .hero {grid-row:2;grid-column:1;font-size:.8rem;color:var(--muted);gap:.4rem}
+    .played,.rate {text-align:right}
+    .played small {display:block}
+    .form {grid-column:2/4;gap:2px}
+    .form i {font-size:.64rem}
+    .arrow {display:none}
+  }
+  @media(min-width:34rem) and (max-width:64rem){
+    .player-card {grid-template-columns:minmax(0,1fr) 1fr 4rem 6rem;gap:.6rem 1rem}
+    .hero {grid-column:2;grid-row:1}
+    .form {grid-column:1/-1}
+  }
 </style>

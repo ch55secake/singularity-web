@@ -5,6 +5,7 @@
   import HeroIcon from '../components/HeroIcon.svelte'
   import HeroArt from '../components/HeroArt.svelte'
   import WinRing from '../components/WinRing.svelte'
+  import Identity from '../components/Identity.svelte'
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
@@ -101,11 +102,9 @@
           {:then leaders}
             {@const scale = Math.max(1,...leaders.map(row => Math.abs(row.impact)))}
             {#each leaders.slice(0, 5) as row, i (row.name)}
-              {@const player=games.flatMap(friends).find(p=>p.member?.name===row.name)}
               <a class="line rank" href="/p/{encodeURIComponent(row.name)}">
                 <strong class:leader={i === 0}>{i+1}</strong>
-                {#if player}<HeroIcon hero={player.hero} size={36}/>{/if}
-                <span><strong>{row.name}</strong><small>{row.count} games</small></span>
+                <span><strong><Identity name={row.name}/></strong><small>{row.count} games</small></span>
                 <span class="impact" aria-hidden="true"><i class:negative={row.impact<0} style:width={`${Math.abs(row.impact)/scale*50}%`}></i></span>
                 <b class:up={row.impact>0} class:down={row.impact<0}>{row.impact > 0 ? '+' : ''}{row.impact.toFixed(1)}</b>
               </a>

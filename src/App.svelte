@@ -185,6 +185,14 @@ $effect(() => {
         </div>
       {/key}
     </main>
+    <nav class="dock" aria-label="Shortcuts">
+      {#each sections.filter(s=>['/','/live','/matches','/players'].includes(s.href)) as s (s.href)}
+        <a href={s.href} aria-current={path===s.href || (s.href==='/matches' && matchUuid) || (s.href==='/players' && playerPath) ? 'page' : undefined}>
+          <Icon name={s.icon} size={20}/>{s.label}
+        </a>
+      {/each}
+      <button aria-expanded={navOpen} onclick={()=>navOpen=true}><Icon name="menu" size={20}/>More</button>
+    </nav>
   </div>
 </div>
 
@@ -274,7 +282,12 @@ $effect(() => {
   }
   @keyframes command-in { from { opacity: 0; transform: translateY(-0.7rem) scale(0.98); } }
   @keyframes backdrop-in { from { opacity: 0; } }
+  .dock {display:none}
   @media (max-width: 52rem) {
+    .dock {position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);background:#0e1015f7;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+    .dock :is(a,button) {display:grid;place-items:center;gap:.24rem;border:0;padding:.65rem 0;background:none;color:var(--muted);text-decoration:none;font-size:.72rem}
+    .dock [aria-current] {color:var(--member);box-shadow:inset 0 2px currentColor;background:#aaa0f80d}
+    :global(html) {scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
     .shell { grid-template-columns: 1fr; }
     .sidebar { position: fixed; inset: 0 auto 0 0; width: min(17rem, calc(100vw - 3rem)); height: 100vh; transform: translateX(-102%); transition: transform 220ms var(--ease-out); box-shadow: 20px 0 60px rgb(0 0 0 / 0.45); }
     .sidebar { visibility:hidden; height:100dvh }
@@ -282,7 +295,7 @@ $effect(() => {
     .sidebar-close { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
     .nav-toggle { display: grid; }
     .scrim { position: fixed; inset: 0; z-index: 19; display: block; padding: 0; border: 0; background: rgb(0 0 0 / 0.58); }
-    main { padding-top: 1.5rem; }
+    main { padding-top: 1.5rem;padding-bottom:calc(6rem + env(safe-area-inset-bottom)) }
   }
   @media (max-width: 34rem) {
     .top-search kbd, .command-menu footer { display:none }

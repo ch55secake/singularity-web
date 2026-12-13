@@ -5,6 +5,7 @@
   import StatePanel from '../components/StatePanel.svelte'
   import Icon from '../components/Icon.svelte'
   import HeroArt from '../components/HeroArt.svelte'
+  import Identity from '../components/Identity.svelte'
   import type { MatchSummary } from '../lib/types'
 
   const load = listMatches()
@@ -70,7 +71,7 @@
           <li>
             <a class="player-card panel illustrated" href="/p/{encodeURIComponent(player.name)}">
               <HeroArt src={heroes.get(player.mostPlayedHero ?? '')?.card}/>
-              <strong class="card-heading">{player.name}</strong>
+              <strong class="card-heading"><Identity name={player.name}/></strong>
               <span class="sub" title="Most played hero · Last played">{player.mostPlayedHero} · {ago(player.lastPlayed)}</span>
               <span class="stats">
                 <span><strong>{player.matches}</strong> Games</span>

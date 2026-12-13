@@ -4,6 +4,7 @@
   import type { RecentPlayerMatch } from '../lib/types'
   import HeroIcon from '../components/HeroIcon.svelte'
   import HeroArt from '../components/HeroArt.svelte'
+  import Identity from '../components/Identity.svelte'
   import WinRing from '../components/WinRing.svelte'
   import Mastery from '../components/Mastery.svelte'
   import LoadingSkeleton from '../components/LoadingSkeleton.svelte'
@@ -36,7 +37,8 @@
     <header class="panel illustrated profile">
       <HeroArt src={(player.recent.find(m=>m.hero.id===player.heroes[0]?.id) ?? player.recent[0])?.hero.card}/>
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/players">Players</a><Icon name="chevron-right" size={14} /><span class="current">{player.matches} games</span></nav>
-      <h1>{player.name || name}</h1>
+      <h1><Identity name={player.name || name}/></h1>
+      {#if player.heroes.length}<p class="signature">Signature · {player.heroes[0].name} · {player.heroes[0].matches} games</p>{/if}
       <div class="stats">
         <WinRing rate={player.win_rate}/>
         <span><strong>{player.kda.toFixed(2)}</strong>KDA</span>
@@ -71,7 +73,8 @@
           {#each games as game (game.uuid)}
             {@const value = metric==='Impact' ? game.impact_score : kda(game)}
             {@const label = `${game.hero.name} · ${when(game.start_time)} · ${game.team===game.winning_team ? 'Win' : 'Loss'} · ${value.toFixed(2)} ${metric}`}
-            <button title={label} aria-label={label} aria-pressed={current===game} onclick={()=>selected=game.uuid}>
+            <button title={label} aria-label={label} aria-pressed={current===game} onclick={()=>selected=game.uuid}
+              onpointerenter={e=>{if(e.pointerType==='mouse') selected=game.uuid}} onfocus={()=>selected=game.uuid}>
               <i class:negative={value<0} class:loss={metric==='KDA' && game.team!==game.winning_team}
                 style:height={`${100*Math.abs(value)/(metric==='Impact'?10:peak)}%`}></i>
             </button>
@@ -81,7 +84,7 @@
           <HeroIcon hero={current.hero} size={32}/>
           <b class:up={current.team===current.winning_team} class:down={current.team!==current.winning_team}>{current.team===current.winning_team?'Win':'Loss'}</b>
           <span>{current.kills} / {current.deaths} / {current.assists}</span>
-          <strong>{metric==='Impact' ? impact(current.impact_score) : kda(current).toFixed(2)} {metric}</strong>
+          <strong>{(metric==='Impact' ? current.impact_score : kda(current)).toFixed(2)} {metric}</strong>
           <small>{ago(current.start_time)}</small>
           <Icon name="arrow-right" size={16}/>
         </a>
@@ -117,6 +120,7 @@
 
 <style>
   .profile { --ring-size:6rem;--art-width:40%;padding:1.5rem;text-shadow:0 2px 5px #000 }
+  .signature {margin-bottom:.85rem}
   h1 {font-size:clamp(2.4rem,5vw,3.5rem);letter-spacing:-.05em;margin-bottom:.6rem}
   .stats {display:flex;align-items:center;gap:clamp(1.2rem,4vw,3.7rem)}
   .stats > span {color:#c6c8d1;font-size:.85rem}

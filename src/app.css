@@ -150,6 +150,16 @@ p { margin: 0; }
 .breadcrumb a:hover { color: var(--fg); }
 .breadcrumb .current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
 
+@media (prefers-reduced-motion:no-preference) {
+  button:enabled:active {scale:.98}
+  .meter i,.chart button i {animation:grow .3s var(--ease-out);transform-origin:left}
+  .chart button i {transform-origin:bottom;animation-name:rise}
+  .chart button i.negative {transform-origin:top}
+  details[open] > :not(summary) {animation:reveal .18s ease-out}
+  @keyframes grow {from {scale:0 1}}
+  @keyframes rise {from {scale:1 0}}
+  @keyframes reveal {from {opacity:0;translate:0 3px}}
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

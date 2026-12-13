@@ -100,10 +100,10 @@
 </div>
 <style>
   .intro {display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
-  .waiting {display:grid;justify-items:center;text-align:center;gap:.6rem;padding:clamp(2rem,5vw,5rem) 1rem;background:radial-gradient(ellipse at 50% 0,#27243e,transparent 80%),var(--panel)}
+  .waiting {display:grid;justify-items:center;text-align:center;gap:.6rem;padding:clamp(2rem,5vw,5rem) 1rem}
   .waiting h2 {font-size:1.5rem;letter-spacing:-.035em}
   .waiting a {color:var(--member);font-weight:600;margin-top:.75rem}
-  .radar {display:grid;place-items:center;height:6rem;aspect-ratio:1;border-radius:50%;margin-bottom:1rem;background:repeating-radial-gradient(circle,#aaa0f850 0 1px,transparent 2px 15px),conic-gradient(transparent 65%,#aaa0f84d)}
+  .radar {display:grid;place-items:center;height:6rem;aspect-ratio:1;border-radius:50%;margin-bottom:1rem;background:repeating-radial-gradient(circle,#e3d6ba50 0 1px,transparent 2px 15px),conic-gradient(transparent 65%,#e3d6ba4d)}
   .radar i {width:.75rem;aspect-ratio:1;border-radius:50%;background:var(--member);box-shadow:0 0 1rem var(--member)}
   .health {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:1rem}
   .health strong {display:block;margin-top:.35rem;font-size:1.35rem}

@@ -99,7 +99,7 @@
 <style>
   .choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem}
   .choices button {display:flex;align-items:center;text-align:left;gap:.6rem;padding:.6rem;overflow-wrap:anywhere}
-  .choices button[aria-pressed=true] {border-color:var(--member);background:#242138}
+  .choices button[aria-pressed=true] {border-color:var(--member);background:var(--panel-2)}
   .choices small {display:block;font-size:.8rem}
   .selection {display:grid;gap:.35rem;margin-top:1rem;padding:1.25rem 30% 1.25rem 1rem;border-radius:.65rem;text-shadow:0 1px 4px black;--art-width:38%}
   .selection strong {font-size:1.5rem}

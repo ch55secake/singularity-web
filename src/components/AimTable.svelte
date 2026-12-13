@@ -118,8 +118,8 @@
   .bad { color: var(--bad) !important; }
   .bar { display: flex; gap: 2px; height: 0.7rem; border-radius: 4px; overflow: hidden; margin: 0.45rem 0 0.35rem; }
   .gun { background: #d9dce3; }
-  .ability { background: #a98bf0; }
-  .melee { background: #e07fb0; }
+  .ability { background: #d4ad72; }
+  .melee { background: #df8067; }
   .keys { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.8rem; color: var(--muted); }
   .keys span { display: inline-flex; align-items: center; gap: 0.35rem; }
   .keys i { width: 0.55rem; height: 0.55rem; border-radius: 2px; display: inline-block; }

@@ -132,7 +132,7 @@
   .heroes span {margin-left:.35rem}
   .pair {width:100%;padding:.92rem .6rem;margin-top:.3rem;text-align:left;background:none;border-color:transparent}
   .pair small {display:inline-block;min-width:1.6rem}
-  .pair[aria-pressed=true] {border-color:var(--member);background:#242138}
+  .pair[aria-pressed=true] {border-color:var(--member);background:var(--panel-2)}
   @media(max-width:75rem) {
     .duos {grid-template-columns:minmax(0,1fr)}
     .ranking {grid-area:auto}

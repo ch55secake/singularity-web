@@ -87,5 +87,5 @@
   .tip strong {font-size:1rem}
   .tip span {color:var(--muted)}
   .stats {display:flex;flex-wrap:wrap;gap:.4rem}
-  .stats b {color:var(--member);background:#242138;border-radius:4px;padding:.2rem .4rem;font-size:.79rem}
+  .stats b {color:var(--member);background:var(--panel-2);border-radius:4px;padding:.2rem .4rem;font-size:.79rem}
 </style>
